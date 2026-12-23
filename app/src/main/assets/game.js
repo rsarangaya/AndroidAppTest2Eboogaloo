@@ -22,6 +22,8 @@
     cow:     { name: 'Cow',     call: 'Peony',   price: 220, every: 1 * HOUR, gift: 'milk',   sell: 34 },
     sheep:   { name: 'Sheep',   call: 'Taffy',   price: 350, every: 2 * HOUR, gift: 'wool',   sell: 60 },
   };
+  // where each animal's own little house goes when it arrives
+  const HOMES = { bunny: { id: 'hutch', x: 58, y: 446 }, chicken: { id: 'coop', x: 334, y: 456 } };
   const GIFTS = { clover: 'Lucky clover', egg: 'Egg', shell: 'Seashell', milk: 'Strawberry milk', wool: 'Pink wool' };
   const FEED_COST = 2, PET_EVERY = 1 * HOUR, MAX_HEARTS = 5;
 
@@ -90,12 +92,14 @@
 
   function newGame() {
     return {
-      v: 2, name: '', farm: '', coins: 60, xp: 0, sound: true, lastSeed: 'radish',
+      v: 3, name: '', farm: '', coins: 60, xp: 0, sound: true, lastSeed: 'radish',
       open: START_PLOTS, plots: Array(MAX_PLOTS).fill(null), basket: {}, animals: [newAnimal('bunny')],
       look: { skin: 1, hair: 'long', hairColor: 0, glasses: 'round', glassesColor: 0, outfit: 'sundress', outfitColor: 0, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 },
       owned: ['sundress', 'overalls', 'mary', 'bow'],
       room: { wall: 'stripes', floor: 'oak', walls: ['stripes'], floors: ['oak'], store: {}, items: [
         { id: 'window', x: 285, y: 330 }, { id: 'rugRound', x: 215, y: 660 }, { id: 'bed', x: 105, y: 570 }, { id: 'plant', x: 340, y: 515 } ] },
+      field: { barn: 0, store: {}, items: [
+        { id: 'hay', x: 226, y: 366 }, { id: 'hay', x: 262, y: 378 }, { id: 'can', x: 22, y: 360 }, { id: 'can', x: 38, y: 368 }, { id: 'trough', x: 238, y: 416 }, { id: 'barrow', x: 350, y: 520 }, { ...HOMES.bunny } ] },
       yard: { paint: 0, store: {}, items: [
         { id: 'cherry', x: 330, y: 418 }, { id: 'fence', x: 296, y: 440 }, { id: 'fence', x: 366, y: 440 }, { id: 'mailbox', x: 236, y: 462 }, { id: 'flowers', x: 60, y: 500 } ] },
     };
@@ -110,13 +114,17 @@
     out.look = Object.assign(newGame().look, s.look);
     out.room = Object.assign(newGame().room, s.room);
     out.yard = Object.assign(newGame().yard, s.yard);
+    out.field = Object.assign(newGame().field, s.field);
     out.plots = Array.from({ length: MAX_PLOTS }, (_, i) => { const p = (s.plots || [])[i]; return p && CROPS[p.crop] ? p : null; });
     // v1 had the garden and the crops on one screen; the garden now has its own, with the house lower down
-    if (s.v < 2) { out.yard.items.forEach(it => { it.y += 100; }); out.v = 2; }
+    if (s.v < 2) { out.yard.items.forEach(it => { it.y += 100; }); }
+    // v3 made the farm decoratable; a chicken she already has gets its coop
+    if (s.v < 3 && out.animals.some(a => a.kind === 'chicken')) out.field.items.push({ ...HOMES.chicken });
+    out.v = 3;
     return out;
   }
 
-  root.Game = { MIN, HOUR, CROPS, LEVELS, ANIMALS, GIFTS, FEED_COST, PET_EVERY, MAX_HEARTS, MAX_PLOTS, START_PLOTS, PLOT_PRICES, MIN_HEALTH,
+  root.Game = { MIN, HOUR, CROPS, LEVELS, ANIMALS, HOMES, GIFTS, FEED_COST, PET_EVERY, MAX_HEARTS, MAX_PLOTS, START_PLOTS, PLOT_PRICES, MIN_HEALTH,
     newPlant, advance, isRipe, progress, stage, timeLeft, value, levelOf, levelProgress, newAnimal, giftReady, giftLeft, giftValue, addToBasket, newGame, loadGame };
   if (typeof module !== 'undefined') module.exports = root.Game;
 })(typeof window !== 'undefined' ? window : globalThis);

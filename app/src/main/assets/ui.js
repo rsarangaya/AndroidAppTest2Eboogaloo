@@ -51,7 +51,8 @@
     $('hud').hidden = !!edit;
     $('hud').innerHTML = `<div class="pill farm"><b>${esc(S.farm || 'My farm')}</b><div class="lvl">Level ${l}<div class="bar"><i style="width:${G.levelProgress(S.xp) * 100}%"></i></div></div></div><div class="space"></div>
       <div class="pill coins">${IC.coin}${S.coins}</div><button class="pill round" data-act="sheet" data-v="settings" aria-label="Settings">${IC.gear}</button>` +
-      (screen === 'yard' || screen === 'home' ? `<button id="deco" class="pill" data-act="edit">${IC.brush}Decorate</button><button id="door" class="pill" data-act="go" data-v="${screen === 'yard' ? 'home' : 'yard'}">${screen === 'yard' ? IC.house + 'Go inside' : IC.farm + 'Garden'}</button>` : '');
+      (screen !== 'closet' ? `<button id="deco" class="pill" data-act="edit">${IC.brush}Decorate</button>` : '') +
+      (screen === 'yard' || screen === 'home' ? `<button id="door" class="pill" data-act="go" data-v="${screen === 'yard' ? 'home' : 'yard'}">${screen === 'yard' ? IC.house + 'Go inside' : IC.farm + 'Garden'}</button>` : '');
   }
   function nav() {
     const n = Object.values(S.basket).reduce((t, b) => t + b.n, 0), gifts = S.animals.filter(a => G.giftReady(a, now())).length;
@@ -68,7 +69,8 @@
   }
   function world(e) { const m = $('scene').getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; }
 
-  const place = () => screen === 'home' ? S.room : S.yard;
+  const LANE = 492;
+  const place = () => screen === 'home' ? S.room : screen === 'farm' ? S.field : S.yard;
   const layer = id => A.ITEMS[id].layer;
   function itemSvg(it, i) {
     const f = it.f ? 'scale(-1,1)' : '', d = A.ITEMS[it.id];
@@ -117,7 +119,10 @@
   const tufts = list => list.map(([x, y], i) => i % 3 ? A.L(`M${x},${y} q-1,-6 -5,-8 M${x},${y} v-10 M${x},${y} q1,-6 5,-8`, '#A3CF9A', 2) : A.flower(x, y, 2.8, '#FFF')).join('');
 
   function drawFarm() {
-    const { P, C, E, R, L, farm } = A, k = sky();
+    const { P, C, E, R, L, farm } = A, k = sky(), barn = A.BARNS[S.field.barn] || A.BARNS[0];
+    // decor stands in the pasture (behind the front fence) or out on the lane
+    const lane = it => it.y > LANE, decor = (want, tag) => sorted(S.field.items, l => l !== 'wall').filter(p => want(p[0])).map(p => tag ? itemSvg(...p).replace('<g ', `<g data-y="${p[0].y}" `) : itemSvg(...p)).join('');
+    const rug = it => layer(it.id) === 'rug';
     // far hills with rows of crops
     const rows = (x, y, rx, ry, a, b) => { const id = 'h' + x; return `<clipPath id="${id}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/></clipPath><g clip-path="url(#${id})"><rect x="${x - rx}" y="${y - ry}" width="${rx * 2}" height="${ry * 2}" fill="${a}"/>${Array.from({ length: 15 }, (_, i) => L(`M${x + (i - 7) * 11},${y - ry} L${x + (i - 7) * 46},${y}`, b, 5)).join('')}</g>`; };
     const at = (y, x, art, extra = '') => `<g data-y="${y}" transform="translate(${x},${y})" ${extra}>${art}</g>`;
@@ -127,20 +132,20 @@
       <rect x="-600" y="300" width="1600" height="700" fill="#C9E6BA"/>
       ${P('M66,330 C60,366 90,392 130,398 C200,410 240,440 232,486 H290 C300,430 250,392 190,380 C160,372 150,350 150,330Z', '#F3E0C8')}
       ${farm.rail(-380, 780, 342)}
-      ${at(330, 344, `<g transform="scale(1.050)">${farm.windmill()}</g>`)}
-      <g class="tap" data-act="sheet" data-v="animals" role="button" aria-label="Barn" transform="translate(106,346) scale(1.060)">${farm.barn()}</g>
+      ${at(330, 344, `<g transform="scale(1.050)">${farm.windmill(barn)}</g>`)}
+      <g class="tap" data-act="sheet" data-v="animals" role="button" aria-label="Barn" transform="translate(106,346) scale(1.060)">${farm.barn(barn)}</g>
       ${tufts([[30, 400], [176, 366], [376, 402], [300, 384], [60, 456], [186, 462], [330, 468], [250, 366]])}
-      <g id="mid">${at(364, 226, farm.hay())}${at(376, 262, `<g transform="scale(.9)">${farm.hay()}</g>`)}${at(358, 24, farm.can())}${at(366, 40, farm.can())}${at(404, 344, farm.trough())}</g>
+      ${decor(it => rug(it) && !lane(it))}<g id="mid">${decor(it => !rug(it) && !lane(it), 1)}</g>
       <g pointer-events="none">${farm.rail(-380, 780, 492)}</g>
       <rect x="-600" y="494" width="1600" height="54" fill="#F3E0C8"/>${[[-10, 512], [60, 534], [130, 508], [250, 536], [310, 508], [396, 530]].map(q => E(q[0], q[1], 9, 3.4, '#E6CEB2')).join('')}
-      <g transform="translate(350,520)">${farm.barrow()}</g>
+      ${decor(it => rug(it) && lane(it))}${decor(it => !rug(it) && lane(it))}
       <g id="girl" class="girl" style="pointer-events:none"><g class="bob"><g transform="scale(.53)">${Avatar.draw(S.look)}</g></g></g>
       <rect x="-600" y="548" width="1600" height="500" fill="#B9DBA9"/>${R(8, 549, 384, 254, 12, '#A98268')}
       ${S.plots.map((p, i) => `<g class="${i <= S.open ? 'tap ' : ''}plot" ${i <= S.open ? `data-plot="${i}" role="button"` : ''} transform="translate(${plotPos(i)})" aria-label="${i >= S.open ? 'Buy plot' : p ? G.CROPS[p.crop].name : 'Empty plot'}">${plotSvg(i)}</g>`).join('')}
       ${dusk(k)}`, k.night ? 'night' : '');
     keys = S.plots.map(plotKey);
     girl(girlX, true);
-    S.animals.forEach((a, i) => { const m = pets[a.kind] || (pets[a.kind] = { x: [70, 292, 176, 126, 236][i % 5], y: [440, 440, 420, 472, 470][i % 5], f: i % 2 }); addAnimal(a, m); });
+    S.animals.forEach((a, i) => { const m = pets[a.kind] || (pets[a.kind] = nearHome(a.kind) || { x: [70, 292, 176, 126, 236][i % 5], y: [440, 440, 420, 472, 470][i % 5], f: i % 2 }); addAnimal(a, m); });
   }
 
   // the cottage and its garden, all hers to decorate
@@ -166,10 +171,15 @@
     g.innerHTML = `<g class="hop"><g class="face" transform="scale(${m.f ? -.8 : .8},.8)">${A.animals[a.kind]()}</g></g><g class="gift" transform="scale(.8)">${giftBubble(a)}</g>`;
     sortIn(g, m.y);
   }
+  // the bunny and chicken stay close to their own little houses
+  function nearHome(kind) {
+    const d = G.HOMES[kind], h = d && S.field.items.find(it => it.id === d.id); if (!h || h.y > 470) return null;
+    return { x: clamp(h.x + (Math.random() - .5) * 120, 40, 356), y: clamp(h.y + 8 + Math.random() * 26, 400, 482), f: h.x < 200 ? 0 : 1 };
+  }
   function wander() {
-    if (screen !== 'farm' || document.hidden || !S.animals.length) return;
+    if (screen !== 'farm' || edit || document.hidden || !S.animals.length) return;
     const a = S.animals[Math.floor(Math.random() * S.animals.length)], el = document.querySelector(`[data-pet=${a.kind}]`), m = pets[a.kind]; if (!el) return;
-    const x = Math.max(46, Math.min(350, m.x + (Math.random() - .5) * 130)), y = Math.max(400, Math.min(474, m.y + (Math.random() - .5) * 50));
+    const { x, y } = nearHome(a.kind) || { x: clamp(m.x + (Math.random() - .5) * 130, 46, 350), y: clamp(m.y + (Math.random() - .5) * 50, 400, 474) };
     m.f = x < m.x ? 1 : 0; m.x = x; m.y = y; sortIn(el, y); el.getBoundingClientRect();
     el.querySelector('.face').setAttribute('transform', `scale(${m.f ? -.8 : .8},.8)`);
     el.classList.add('walking'); el.style.transform = `translate(${x}px,${y}px)`; setTimeout(() => el.classList.remove('walking'), 1600);
@@ -207,11 +217,12 @@
   function tray() {
     $('tray').hidden = !edit; if (!edit) return;
     const old = document.querySelector('#tray .strip'), sx = old && +old.dataset.t === trayTab ? old.scrollLeft : 0;
-    const tabs = screen === 'home' ? ['Furniture', 'Wallpaper', 'Floor'] : ['Garden', 'House color'];
+    const tabs = screen === 'home' ? ['Furniture', 'Wallpaper', 'Floor'] : screen === 'farm' ? ['Farm decor', 'Barn color'] : ['Garden', 'House color'];
     const p = place(); let tiles;
     const sw = (id, on, own, d, act, pic) => `<button class="tile ${on ? 'on' : ''}" data-act="${act}" data-v="${id}"><div class="pic">${pic}</div>${d.name}${own ? '' : price(d.price)}</button>`;
     const swatch = (d, n) => `<svg class="th" viewBox="0 0 80 80"><defs>${d.p('sw' + n)}</defs><rect width="80" height="80" rx="16" fill="url(#sw${n})"/></svg>`;
-    if (trayTab === 0) tiles = Object.entries(A.ITEMS).filter(([, d]) => d.in === (screen === 'home' ? 'room' : 'yard')).sort((a, b) => (p.store[b[0]] || 0) - (p.store[a[0]] || 0)).map(([id, d]) => `<button class="tile" data-act="add" data-v="${id}"><div class="pic">${A.thumb.item(id)}</div>${d.name}${p.store[id] ? `<small>${p.store[id]} to place</small>` : price(d.price)}</button>`).join('');
+    if (trayTab === 0) tiles = Object.entries(A.ITEMS).filter(([, d]) => d.in.includes(screen === 'home' ? 'room' : screen)).sort((a, b) => (p.store[b[0]] || 0) - (p.store[a[0]] || 0)).map(([id, d]) => `<button class="tile" data-act="add" data-v="${id}"><div class="pic">${A.thumb.item(id)}</div>${d.name}${p.store[id] ? `<small>${p.store[id]} to place</small>` : price(d.price)}</button>`).join('');
+    else if (screen === 'farm') tiles = A.BARNS.map((d, i) => sw(i, S.field.barn === i, true, d, 'barn', A.svg(-94, -186, 204, 194, A.farm.barn(d), 'th'))).join('');
     else if (screen === 'yard') tiles = A.PAINTS.map((d, i) => sw(i, S.yard.paint === i, true, d, 'paint', A.svg(-98, -180, 196, 190, A.house(i), 'th'))).join('');
     else if (trayTab === 1) tiles = Object.entries(A.WALLS).map(([id, d]) => sw(id, S.room.wall === id, S.room.walls.includes(id), d, 'wall', swatch(d, id))).join('');
     else tiles = Object.entries(A.FLOORS).map(([id, d]) => sw(id, S.room.floor === id, S.room.floors.includes(id), d, 'floor', swatch(d, id))).join('');
@@ -223,7 +234,7 @@
   // keep things where they make sense: pictures on the wall, sofas on the floor, nothing on the crops
   function settle(it) {
     const d = A.ITEMS[it.id]; it.x = Math.round(clamp(it.x, 20, 380));
-    it.y = Math.round(screen === 'yard' ? clamp(it.y, 372, 792) : d.layer === 'wall' ? clamp(it.y, d.h + 60, 412) : clamp(it.y, 482, 792));
+    it.y = Math.round(screen === 'farm' ? clamp(it.y, 356, 542) : screen === 'yard' ? clamp(it.y, 372, 792) : d.layer === 'wall' ? clamp(it.y, d.h + 60, 412) : clamp(it.y, 482, 792));
   }
 
   /* ---------- sheets ---------- */
@@ -313,7 +324,7 @@
     buyPlot() { if (pay(G.PLOT_PRICES[S.open - G.START_PLOTS])) { S.open++; play('coin'); sheet(null); draw(); save(); } },
     sell(id) { S.coins += S.basket[id].v; delete S.basket[id]; play('coin'); hud(); sheet('market'); save(); },
     sellAll() { const t = Object.values(S.basket).reduce((t, x) => t + x.v, 0); S.coins += t; S.basket = {}; play('coin'); hud(); sheet(null); rise(innerWidth - 110, 70, IC.coin + '+' + t); save(); },
-    adopt(k) { if (pay(G.ANIMALS[k].price)) { S.animals.push(G.newAnimal(k)); play('level'); if (screen === 'farm') draw(); sheet('nameAnimal', k); save(); } },
+    adopt(k) { if (pay(G.ANIMALS[k].price)) { S.animals.push(G.newAnimal(k)); if (G.HOMES[k]) S.field.items.push({ ...G.HOMES[k] }); play('level'); if (screen === 'farm') draw(); sheet('nameAnimal', k); save(); } },
     feed(k, el) { const a = S.animals.find(a => a.kind === k); if (pay(G.FEED_COST)) { a.fedAt = now(); play('pet'); const [x, y] = mid(el); sheet('animals'); rise(x, y, IC.heart); save(); } },
     pet(k, el) { const [x, y] = mid(el); petIt(S.animals.find(a => a.kind === k), x, y); sheet('animals'); },
     gift(k, el) { const [x, y] = mid(el); collect(S.animals.find(a => a.kind === k), x, y); sheet('animals'); },
@@ -328,11 +339,12 @@
     ttab(i) { trayTab = +i; sel = -1; tray(); draw(); },
     add(id) {
       const p = place(), d = A.ITEMS[id]; if (p.store[id]) { if (!--p.store[id]) delete p.store[id]; } else if (!pay(d.price)) return;
-      const it = { id, x: 200 + (p.items.length * 37) % 90 - 45, y: screen === 'yard' ? 600 : d.layer === 'wall' ? 300 : 620 }; settle(it); p.items.push(it); sel = p.items.length - 1; play('plant'); tray(); draw(); save();
+      const it = { id, x: 200 + (p.items.length * 37) % 90 - 45, y: screen === 'farm' ? 440 : screen === 'yard' ? 600 : d.layer === 'wall' ? 300 : 620 }; settle(it); p.items.push(it); sel = p.items.length - 1; play('plant'); tray(); draw(); save();
     },
     flip() { const it = place().items[sel]; it.f = it.f ? 0 : 1; draw(); save(); },
     stow() { const p = place(), it = p.items.splice(sel, 1)[0]; p.store[it.id] = (p.store[it.id] || 0) + 1; sel = -1; play('tap'); tray(); draw(); save(); },
     paint(i) { S.yard.paint = +i; play('tap'); tray(); draw(); save(); },
+    barn(i) { S.field.barn = +i; play('tap'); tray(); draw(); save(); },
     wall(id) { if (!S.room.walls.includes(id)) { if (!pay(A.WALLS[id].price)) return; S.room.walls.push(id); } S.room.wall = id; play('plant'); tray(); draw(); save(); },
     floor(id) { if (!S.room.floors.includes(id)) { if (!pay(A.FLOORS[id].price)) return; S.room.floors.push(id); } S.room.floor = id; play('plant'); tray(); draw(); save(); },
   };
@@ -350,7 +362,9 @@
   $('stage').addEventListener('pointerdown', e => {
     if (!$('scene') || g) return;
     if (edit) {
-      const el = e.target.closest('.item'), i = el ? +el.dataset.i : -1, was = sel; sel = i;
+      // the selected thing wins, even when something else stands in front of it
+      const cur = document.querySelector('.picked'), b = cur && cur.getBoundingClientRect();
+      const el = b && e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom ? cur : e.target.closest('.item'), i = el ? +el.dataset.i : -1, was = sel; sel = i;
       if (el) { const it = place().items[i], [x, y] = world(e); g = { drag: it, i, dx: it.x - x, dy: it.y - y, el, id: e.pointerId }; $('stage').setPointerCapture(e.pointerId); document.querySelectorAll('.picked').forEach(n => n.classList.remove('picked')); el.classList.add('picked'); }
       else if (was >= 0) draw();
       if (was !== sel) tray();
@@ -362,7 +376,7 @@
   });
   $('stage').addEventListener('pointermove', e => {
     if (!g || g.id !== e.pointerId) return;
-    if (g.drag) { const [x, y] = world(e); g.drag.x = x + g.dx; g.drag.y = y + g.dy; settle(g.drag); g.el.setAttribute('transform', `translate(${g.drag.x},${g.drag.y})`); g.moved = 1; return; }
+    if (g.drag) { if (!g.moved) $('scene').append(g.el); /* on top while it moves */ const [x, y] = world(e); g.drag.x = x + g.dx; g.drag.y = y + g.dy; settle(g.drag); g.el.setAttribute('transform', `translate(${g.drag.x},${g.drag.y})`); g.moved = 1; return; }
     if (g.plot === undefined) return;
     const t = document.elementFromPoint(e.clientX, e.clientY), pl = t && t.closest('[data-plot]'); if (!pl) return;
     const i = +pl.dataset.plot; if (i === g.plot && !g.done.size) return;

@@ -45,3 +45,9 @@ test('older saves keep their garden, moved to the new screen once', () => {
   const s = G.loadGame(old); assert.deepEqual(s.yard.items, [{ id: 'pond', x: 300, y: 500 }]); assert.equal(s.yard.paint, 2);
   assert.equal(G.loadGame(JSON.stringify(s)).yard.items[0].y, 500);
 });
+test('an older save with a chicken gets a hutch and one coop', () => {
+  const s = G.loadGame('{"v":2,"animals":[{"kind":"bunny"},{"kind":"chicken"}]}');
+  const count = (g, id) => g.field.items.filter(i => i.id === id).length;
+  assert.equal(count(s, 'hutch'), 1); assert.equal(count(s, 'coop'), 1);
+  assert.equal(count(G.loadGame(JSON.stringify(s)), 'coop'), 1); assert.equal(count(G.newGame(), 'coop'), 0);
+});

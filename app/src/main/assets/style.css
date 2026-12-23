@@ -101,6 +101,7 @@ input { width: 100%; height: 50px; border: 2.5px solid var(--line); border-radiu
 /* farm motion */
 .tap { cursor: pointer; }
 .animal { transition: transform 1.6s ease-in-out; } .walking .hop { animation: hop .4s ease-in-out infinite; }
+.editing .animal { pointer-events: none; }
 .girl { transition: transform .5s ease-in-out; } .girl .bob, .idle { animation: bob 2.6s ease-in-out infinite; }
 .blink { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
 .sails { animation: spin 16s linear infinite; }

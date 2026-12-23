@@ -145,18 +145,27 @@
   }
 
   /* ---------- farm buildings ---------- */
+  const BARNS = [
+    { name: 'Rose', wall: '#F7B3C3', line: '#EA98AE', door: '#EE9DB3', roof: '#F5A9BC' },
+    { name: 'Strawberry', wall: '#EE8C96', line: '#DC7480', door: '#E47A86', roof: '#EE8C96' },
+    { name: 'Biscuit', wall: '#EFD8BD', line: '#DCBF9E', door: '#E6C9A8', roof: '#F5A9BC' },
+    { name: 'Lilac', wall: '#D3BEEA', line: '#BDA4DA', door: '#C5ADE1', roof: '#C9B1E4' },
+    { name: 'Mint', wall: '#B4DCC8', line: '#99C7B0', door: '#A3D0BA', roof: '#A8D5BF' },
+    { name: 'Peach', wall: '#FBC7AB', line: '#EFAE8D', door: '#F4B797', roof: '#F9B99A' },
+    { name: 'Sky', wall: '#B9D5EE', line: '#9DBFDE', door: '#A9C9E6', roof: '#AECDEB' },
+  ];
   const trim = (d, w = 4) => L(d, '#FFFDF9', w);
   const hay = () => shadow(26, 5) + R(-26, -30, 52, 30, 8, '#F6DDA0', st('#E3C074')) + L('M-20,-22 h13 M-2,-24 h16 M-16,-13 h20 M8,-14 h12 M-19,-6 h12 M0,-6 h15', '#E3C074', 1.8) + L('M-10,-30 V0 M11,-30 V0', PD, 2.6);
   const farm = {
     hay,
     // about 170 wide, stands on 0,0
-    barn: () => shadow(98, 9) +
-      R(66, -150, 38, 150, 6, '#FFF6EA', st(WD)) + L('M67,-118 H103 M67,-84 H103 M67,-50 H103 M67,-18 H103', WD, 2) + P('M63,-148 C63,-182 107,-182 107,-148Z', '#F5A9BC', st('#EA90A7')) + C(85, -174, 3.4, '#FFE2A0') +
-      P('M-78,0 V-84 L-56,-128 L0,-158 L56,-128 L78,-84 V0Z', '#F7B3C3') + L('M-58,-4 V-110 M-39,-4 V-128 M39,-4 V-128 M58,-4 V-110 M-20,-70 V-140 M20,-70 V-140', '#EFA0B4', 1.8) +
+    barn: (c = BARNS[0]) => shadow(98, 9) +
+      R(66, -150, 38, 150, 6, '#FFF6EA', st(WD)) + L('M67,-118 H103 M67,-84 H103 M67,-50 H103 M67,-18 H103', WD, 2) + P('M63,-148 C63,-182 107,-182 107,-148Z', c.roof, st(c.line)) + C(85, -174, 3.4, '#FFE2A0') +
+      P('M-78,0 V-84 L-56,-128 L0,-158 L56,-128 L78,-84 V0Z', c.wall) + L('M-58,-4 V-110 M-39,-4 V-128 M39,-4 V-128 M58,-4 V-110 M-20,-70 V-140 M20,-70 V-140', c.line, 1.8) +
       L('M-86,-80 L-60,-131 L0,-164 L60,-131 L86,-80', '#D9B79A', 11) + L('M-86,-84 L-61,-134 L0,-168 L61,-134 L86,-84', '#E9CDB3', 4) + trim('M-76,-2 V-80 M76,-2 V-80 M-74,-78 H74') +
       R(-19, -130, 38, 38, 8, '#8E6A62') + P('M-17,-94 V-106 Q-10,-116 -2,-108 Q6,-118 17,-106 V-94Z', '#F6DDA0') + L('M-9,-98 l3,-8 M2,-97 l-2,-9 M9,-98 l3,-7', '#E3C074', 1.6) + `<rect x="-19" y="-130" width="38" height="38" rx="8" fill="none" stroke="#FFFDF9" stroke-width="4"/>` + heart(0, -141, 6, '#FFFDF9') +
-      R(-35, -66, 70, 66, 3, '#EE9DB3') + trim('M-34,-65 H34 V-1 H-34Z M0,-65 V-1', 4) + trim('M-32,-62 L-2,-4 M-2,-62 L-32,-4 M32,-62 L2,-4 M2,-62 L32,-4', 3) + [-56, 56].map(x => `<rect class="pane" x="${x - 9}" y="-58" width="18" height="20" rx="4" stroke="#FFFDF9" stroke-width="3"/>`).join(''),
-    windmill: () => shadow(24, 5) + P('M-19,0 L-11,-92 H11 L19,0Z', '#FFF6EA', st(WD)) + L('M-14,-60 H14 M-16,-30 H16', WD, 2) + P('M-7,0 V-17 Q0,-26 7,-17 V0Z', '#F5A9BC') + P('M-15,-90 Q0,-116 15,-90Z', '#F5A9BC', st('#EA90A7')) +
+      R(-35, -66, 70, 66, 3, c.door) + trim('M-34,-65 H34 V-1 H-34Z M0,-65 V-1', 4) + trim('M-32,-62 L-2,-4 M-2,-62 L-32,-4 M32,-62 L2,-4 M2,-62 L32,-4', 3) + [-56, 56].map(x => `<rect class="pane" x="${x - 9}" y="-58" width="18" height="20" rx="4" stroke="#FFFDF9" stroke-width="3"/>`).join(''),
+    windmill: (c = BARNS[0]) => shadow(24, 5) + P('M-19,0 L-11,-92 H11 L19,0Z', '#FFF6EA', st(WD)) + L('M-14,-60 H14 M-16,-30 H16', WD, 2) + P('M-7,0 V-17 Q0,-26 7,-17 V0Z', c.roof) + P('M-15,-90 Q0,-116 15,-90Z', c.roof, st(c.line)) +
       `<g transform="translate(0,-88)"><g class="sails">${[0, 90, 180, 270].map(a => T(`rotate(${a})`, L('M0,0 V-52', WOD, 3) + R(0, -52, 15, 38, 3, '#FFFDF9', st(PK)) + L('M0,-40 H15 M0,-27 H15 M7.500,-52 V-14', PK, 1.4))).join('')}</g></g>` + C(0, -88, 5, '#FFE2A0'),
     trough: () => shadow(26, 4) + E(0, -17, 25, 5, '#BFE2EC') + P('M-27,-18 L-23,0 H23 L27,-18 Q0,-9 -27,-18Z', WO, st(WOD)) + E(0, -18, 26, 5.5, '#BFE2EC', st(WOD)),
     barrow: () => shadow(24, 4) + L('M14,-14 L36,-22 M10,-8 L16,0', WOD, 3.4) + E(-4, -26, 19, 8, '#9CCB9A') + T('translate(-12,-22) scale(.5)', ripe.radish(h => h)) + T('translate(5,-22) scale(.5)', ripe.carrot(h => h)) + P('M-27,-25 H21 L13,-8 H-14Z', PK, st(PD)) + C(-19, -6, 6.4, '#FFFDF9', st(WOD)) + C(-19, -6, 2, WOD),
@@ -164,6 +173,29 @@
     // post-and-rail fence from x0 to x1, standing on y
     rail: (x0, x1, y) => { let o = L(`M${x0},${y - 23} H${x1} M${x0},${y - 10} H${x1}`, '#E6D0BA', 7) + L(`M${x0},${y - 24} H${x1} M${x0},${y - 11} H${x1}`, '#FFFBF4', 5); for (let x = x0; x <= x1; x += 40) o += R(x - 4.5, y - 34, 9, 35, 3.5, '#FFFBF4', st('#E6D0BA')); return o; },
   };
+
+  const scal = (x0, x1, y, n, c) => Array.from({ length: n }, (_, i) => { const w = (x1 - x0) / n; return `M${x0 + i * w},${y} q${w / 2},8 ${w},0`; }).join(' ');
+  Object.assign(ITEMS, {
+    hutch: { name: 'Bunny hutch', in: 'farm', price: 70, w: 92, h: 78, art: () => shadow(42, 6) + [-34, 34].map(x => R(x - 3, -16, 6, 16, 2, WO)).join('') + R(-38, -54, 76, 42, 5, '#FFF6EA', st(WD)) +
+      R(-33, -48, 38, 31, 5, '#F6E3CB', st(WO)) + P('M-31,-18 Q-22,-30 -14,-22 Q-6,-30 3,-18Z', '#F6DDA0') + L('M-26,-48 V-17 M-18,-48 V-17 M-10,-48 V-17 M-2,-48 V-17 M-33,-38 H5 M-33,-28 H5', '#FFFFFF', 1.5) + P('M12,-13 V-32 C12,-46 33,-46 33,-32 V-13Z', '#A9857A') + P('M12,-13 V-17 Q22,-23 33,-17 V-13Z', '#F6DDA0') +
+      P('M12,-13 H33 L42,1 H20Z', WO, st(WOD)) + L('M15,-9 H36 M18,-4 H39', WOD, 1.8) + P('M-46,-50 L-32,-74 H32 L46,-50Z', PK, st(PD)) + L(scal(-40, 40, -58, 6) + scal(-34, 34, -67, 5), PD, 1.8) + E(-5, -80, 3.4, 8, '#FFFAF5', st(PK)) + E(5, -80, 3.4, 8, '#FFFAF5', st(PK)) + C(0, -72, 7, '#FFFAF5', st(PK)) },
+    coop: { name: 'Chicken coop', in: 'farm', price: 90, w: 104, h: 112, art: () => shadow(44, 6) + [-30, 24].map(x => R(x - 3, -20, 6, 20, 2, WO)).join('') +
+      R(28, -48, 22, 26, 4, '#FBE3D0', st(WD)) + P('M25,-47 L28,-56 H49 L54,-47Z', PK, st(PD)) + P('M31,-25 Q39,-33 48,-25Z', '#F6DDA0') + E(37, -29, 4, 5, '#FFF9F0', st(WD)) + E(43, -29, 4, 5, '#FFF0DD', st(WD)) +
+      P('M-36,-18 V-66 L-3,-94 L30,-66 V-18Z', '#FFF6EA', st(WD)) + L('M-34,-32 H29 M-34,-46 H29', '#F3E3D0', 2) + P('M-17,-18 V-38 C-17,-54 11,-54 11,-38 V-18Z', '#A9857A', st('#FFFFFF')) + P('M-17,-18 V-23 Q-3,-30 11,-23 V-18Z', '#F6DDA0') + P('M-14,-19 H8 L-8,2 H-34Z', WO, st(WOD)) + L('M-17,-14 H4 M-22,-9 H0 M-28,-3 H-4', WOD, 1.8) +
+      L('M-45,-60 L-3,-97 L39,-60', PD, 11) + L('M-45,-61 L-3,-98 L39,-61', PK, 8) + heart(-3, -68, 8, '#F9A8BC') + L('M-3,-101 V-109', WOD, 2) + P('M-11,-109 Q-4,-104 5,-109 L8,-115 L2,-112 Q-4,-111 -7,-115Z', '#FFE2A0') },
+    hay: { name: 'Hay bale', in: 'farm', price: 10, w: 56, h: 34, art: hay },
+    trough: { name: 'Water trough', in: 'farm', price: 20, w: 58, h: 28, art: farm.trough },
+    can: { name: 'Milk can', in: 'farm', price: 10, w: 22, h: 30, art: farm.can },
+    barrow: { name: 'Wheelbarrow', in: 'farm', price: 35, w: 72, h: 44, art: farm.barrow },
+    scarecrow: { name: 'Scarecrow', in: 'farm', price: 50, w: 82, h: 100, art: () => shadow(14, 3) + R(-3, -50, 6, 50, 2, WO) + R(-37, -58, 74, 5, 2, WO) + L('M-34,-55 l-7,-4 M-34,-55 l-8,1 M-34,-55 l-6,6 M34,-55 l7,-4 M34,-55 l8,1 M34,-55 l6,6', '#E8C77E', 2.4) + P('M-29,-63 H29 V-48 L15,-46 L18,-20 H-18 L-15,-46 L-29,-48Z', '#C9DDF2', st('#A9C4DE')) + L('M-8,-62 V-20 M8,-62 V-20 M-17,-34 H17 M-28,-55 H28', '#FFFFFF', 1.8) + heart(9, -28, 5, PK) + C(0, -74, 14, '#F8E6C6') + C(-5, -74, 1.8, '#5A4048') + C(5, -74, 1.8, '#5A4048') + cheek(-9, -69) + cheek(9, -69) + L('M-3,-68 Q0,-65 3,-68', '#8A5F66', 1.5) + E(0, -83, 23, 5, '#F3DCB4', st('#DFC08C')) + P('M-13,-84 C-12,-101 12,-101 13,-84Z', '#F8E6C6') + L('M-13,-86 Q0,-82 13,-86', PK, 4) + bow(0, -60, .6, PK, PD) },
+    sign: { name: 'Farm sign', in: 'farm yard', price: 25, w: 66, h: 56, art: () => shadow(20, 3) + [-21, 21].map(x => R(x - 3, -46, 6, 46, 2, WOD)).join('') + R(-32, -48, 64, 30, 8, WO, st(WOD)) + R(-28, -44, 56, 22, 5, '#FFF6EA') + T('translate(-14,-25) scale(.3)', ripe.tulip(h => h)) + heart(0, -33, 6, '#F9A8BC') + T('translate(14,-25) scale(.3)', ripe.tulip(h => h)) },
+    tractor: { name: 'Pink tractor', in: 'farm', price: 220, w: 114, h: 88, art: () => shadow(52, 6) + R(28, -70, 5, 26, 2, WOD) + C(33, -77, 5, '#FFFFFF', 'opacity=".7"') + R(-4, -48, 54, 28, 9, PK, st(PD)) + R(-34, -52, 36, 32, 7, PK, st(PD)) + L('M-30,-50 V-78 M2,-48 V-78', '#FFFDF9', 4) + R(-38, -84, 48, 9, 4.5, PD) + R(-22, -58, 18, 8, 4, '#FFF6EA') + L('M8,-50 L3,-60', WOD, 3) + L('M36,-41 V-28 M42,-41 V-28', '#FFFDF9', 2.6) + C(48, -38, 4, '#FFE9A8') + heart(18, -35, 6, '#FFF') + C(-20, -23, 23, '#8E6F72') + C(-20, -23, 15, '#FFF6EA') + flower(-20, -23, 7, PK) + C(35, -13, 13, '#8E6F72') + C(35, -13, 8, '#FFF6EA') + C(35, -13, 3, PK) },
+    beehive: { name: 'Beehive', in: 'farm yard', price: 45, w: 58, h: 66, art: () => shadow(18, 3) + R(-19, -9, 38, 5, 2, WO) + L('M-13,-5 V0 M13,-5 V0', WOD, 4) + [[-14, 19, 12], [-25, 20, 12], [-36, 17, 12], [-46, 11, 10]].map(q => R(-q[1], q[0] - 6, q[1] * 2, q[2], 6, '#FBDD98', st('#EBC46E'))).join('') + E(0, -17, 5, 5.5, '#A9857A') + [[-23, -50], [22, -58]].map(q => E(q[0], q[1] - 4, 3, 4, '#FFFFFF', 'opacity=".9"') + E(q[0], q[1], 4.6, 3.4, '#FFE08A') + L(`M${q[0] - 1},${q[1] - 3} v6 M${q[0] + 2},${q[1] - 2.500} v5`, '#8A6A5A', 1.3)).join('') },
+    sunflowers: { name: 'Sunflowers', in: 'farm yard', price: 30, w: 68, h: 72, art: () => E(0, -2, 30, 5, '#A9D3A0') + [[-20, 44], [0, 58], [20, 46]].map(q => L(`M${q[0]},0 V${-q[1]}`, GD, 3) + leaf(q[0], -14, 16, -55, GR, .45) + leaf(q[0], -20, 16, 55, GR, .45) + Array.from({ length: 10 }, (_, a) => E(q[0], -q[1] - 9, 3.4, 6, '#FFE08A', `transform="rotate(${a * 36} ${q[0]} ${-q[1]})"`)).join('') + C(q[0], -q[1], 6.4, '#C79A78')).join('') },
+    crate: { name: 'Fruit crate', in: 'farm', price: 20, w: 48, h: 38, art: () => shadow(21, 4) + strawb(-12, -26, .75, h => h) + strawb(12, -26, .75, h => h) + strawb(0, -30, .85, h => h) + R(-22, -22, 44, 22, 3, WO, st(WOD)) + L('M-21,-11 H21', WOD, 2) + heart(0, -11, 5, '#FFF6EA') },
+    peach: { name: 'Peach tree', in: 'farm yard', price: 75, w: 100, h: 118, art: () => shadow(28, 5) + P('M-7,0 C-3,-20 -6,-34 -14,-48 L14,-50 C6,-34 5,-20 8,0Z', '#C9A48A') + [[-26, -62, 21], [26, -64, 21], [-13, -84, 23], [15, -86, 23], [0, -66, 24], [0, -98, 17]].map((q, i) => C(q[0], q[1], q[2], i % 2 ? '#ABD6A2' : GR)).join('') + [[-30, -62], [-10, -84], [14, -66], [30, -72], [16, -96], [-8, -58]].map(q => C(q[0], q[1], 6, '#FDC0A0') + C(q[0] - 2, q[1] - 1, 3, '#FBA9A6', 'opacity=".6"') + leaf(q[0], q[1] - 5, 7, 40, GD, .5)).join('') },
+  });
+  ['flowers', 'lamppost', 'stones', 'mushroom', 'cherry'].forEach(id => { ITEMS[id].in = 'yard farm'; });
 
   /* ---------- interface icons, 24x24 ---------- */
   const I = (s) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`;
@@ -192,5 +224,5 @@
     item: id => { const i = ITEMS[id]; return svg(-i.w / 2 - 4, -i.h - 4, i.w + 8, i.h + 10, i.art(), 'th'); },
     any: id => ripe[id] ? thumb.crop(id) : thumb.good(id),
   };
-  window.Art = { P, C, E, R, L, T, mix, heart, flower, bow, shadow, crop, animals, goods, ITEMS, WALLS, FLOORS, PAINTS, house, farm, ICONS, svg, thumb };
+  window.Art = { P, C, E, R, L, T, mix, heart, flower, bow, shadow, crop, animals, goods, ITEMS, WALLS, FLOORS, PAINTS, BARNS, house, farm, ICONS, svg, thumb };
 })();
