@@ -1,4 +1,4 @@
-// Screens, taps, dragging, saving.
+// Screens, taps, dragging, saving. cafe.js, neighbors.js and flowers.js add to this through window.UI.
 (function () {
   const G = Game, A = Art, $ = id => document.getElementById(id), IC = A.ICONS;
   const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -6,6 +6,8 @@
   const native = window.Android;
   let S = G.loadGame(native ? native.load() : localStorage.getItem('farm'));
   let screen = 'farm', edit = null, sel = -1, trayTab = 0, closetTab = 'outfit', tryOn = null, sheetName = null, sheetArg = null, sheetHtml = '';
+  const SCREENS = {}, hooks = []; // extra screens, and things to refresh whenever the view changes
+  const refresh = () => hooks.forEach(f => f());
 
   /* ---------- save ---------- */
   let saveT;
@@ -76,9 +78,9 @@
   }
   const navIcon = id => document.querySelector(`#nav [data-v="${id}"] .ico`);
   const wiggle = el => { if (el && !calm.matches) el.animate([0, -18, 14, -8, 0].map(r => ({ transform: `rotate(${r}deg) scale(${r ? 1.2 : 1})` })), { duration: 460 }); };
-  function toMarket(art, from, n = 1) {
-    const icon = navIcon('market'); if (!icon || $('nav').hidden) return;
-    for (let i = 0; i < n; i++) fly(art, [from[0] + (i - (n - 1) / 2) * 22, from[1]], mid(icon), { delay: i * 80, then: i === n - 1 ? () => wiggle(navIcon('market')) : null });
+  function toCafe(art, from, n = 1) {
+    const icon = navIcon('cafe'); if (!icon || $('nav').hidden) return;
+    for (let i = 0; i < n; i++) fly(art, [from[0] + (i - (n - 1) / 2) * 22, from[1]], mid(icon), { delay: i * 80, then: i === n - 1 ? () => wiggle(navIcon('cafe')) : null });
   }
   function coinsFrom(from) {
     const el = $('coins'); if (!el) return;
@@ -88,21 +90,28 @@
   function react(el, cls, ms) { if (!el) return; el.classList.remove(cls); el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
 
   const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  function pay(n) { if (S.coins < n) { play('no'); toast(`You need ${n - S.coins} more coins`); return false; } S.coins -= n; save(); hud(); return true; }
+  function pay(n) { if (S.coins < n) { short(n); return false; } S.coins -= n; save(); hud(); return true; }
+  const short = n => { play('no'); toast(`You need ${n - S.coins} more coins`); };
   function gainXp(n) { if (G.gainXp(S, n)) levelled(); }
-  function levelled() { save(); hud(); soonLevel(); }
-  // The level panel waits for her finger to lift and for any open sheet to close
-  let levelT = 0;
-  function soonLevel() { clearTimeout(levelT); levelT = setTimeout(showLevel, 700); }
-  function showLevel() {
-    levelT = 0;
-    if (sheetName || edit || pressing || document.hidden || S.seen >= G.levelOf(S.xp)) return;
-    S.seen++; save(); play('level'); sheet('level', S.seen); shower();
+  function levelled() { save(); hud(); soon(); }
+  // Heart scenes, new colors and level panels share one queue. Each waits for the finger to lift
+  // and for any open panel to close, so they never stack.
+  let nextT = 0;
+  function soon() { clearTimeout(nextT); nextT = setTimeout(showNext, 700); }
+  const pending = () => Object.keys(G.NEIGHBORS).some(w => G.heartDue(S, w)) || S.fresh.length || S.seen < G.levelOf(S.xp);
+  function showNext() {
+    nextT = 0;
+    if (sheetName || edit || pressing || document.hidden || S.cooking || !pending()) return;
+    const who = Object.keys(G.NEIGHBORS).find(w => G.heartDue(S, w));
+    if (who) { const n = G.claimHeart(S, who); save(); play('level'); sheet('scene', { who, n, i: 0 }); if (screen === 'cafe') draw(); }
+    else if (S.fresh.length) { play('level'); sheet('color', S.fresh[0]); shower(); }
+    else { S.seen++; save(); play('level'); sheet('level', S.seen); shower(); }
   }
   const level = () => G.levelOf(S.xp);
-  const MANY = { radish: 'radishes', strawberry: 'strawberries', tulip: 'tulips', carrot: 'carrots', blueberry: 'blueberries', lavender: 'lavender', rose: 'roses', pumpkin: 'pumpkins', clover: 'lucky clovers', egg: 'eggs', shell: 'seashells', milk: 'strawberry milks', wool: 'pink wool' };
-  const nameOf = id => G.CROPS[id] ? G.CROPS[id].name : G.GIFTS[id];
-  const amount = (id, n) => `${n} ${n > 1 ? MANY[id] : nameOf(id).toLowerCase()}`;
+  const MANY = { radish: 'radishes', strawberry: 'strawberries', tulip: 'tulips', carrot: 'carrots', blueberry: 'blueberries', lavender: 'lavender', rose: 'roses', pumpkin: 'pumpkins', clover: 'lucky clovers', egg: 'eggs', shell: 'seashells', milk: 'strawberry milks', wool: 'pink wool', jam: 'strawberry jams', posy: 'tulip posies', cake: 'carrot cakes', muffins: 'blueberry muffins', shake: 'strawberry shakes', bouquet: 'rose bouquets' };
+  // what a player would call it
+  const nameOf = id => G.RECIPES[id] ? G.RECIPES[id].name : G.GIFTS[id] || (G.CROPS[id].color && G.CROPS[id].color !== 'pink' ? G.CROPS[id].name : G.CROPS[id].color ? 'Pink ' + G.CROPS[id].name.toLowerCase() : G.CROPS[id].name);
+  const amount = (id, n) => `${n} ${n > 1 ? MANY[id] : (G.CROPS[id] ? G.CROPS[id].name : nameOf(id)).toLowerCase()}`;
   const swatch = (d, n) => `<svg class="th" viewBox="0 0 80 80"><defs>${d.p('sw' + n)}</defs><rect x="1.500" y="1.500" width="77" height="77" rx="16" fill="url(#sw${n})" stroke="#DCC2A2" stroke-width="3"/></svg>`;
 
   /* ---------- top and bottom bars ---------- */
@@ -125,22 +134,24 @@
     $('hud').hidden = !!edit;
     $('hud').innerHTML = `<div class="pill farm"><b>${esc(S.farm || 'My farm')}</b><div class="lvl">Level ${l}<div class="bar"><i style="width:${G.levelProgress(S.xp) * 100}%"></i></div></div></div><div class="space"></div>
       <div class="pill coins">${IC.coin}<span id="coins">${shown}</span></div><button class="pill round" data-act="sheet" data-v="settings" aria-label="Settings">${IC.gear}</button>` +
-      (screen !== 'closet' ? `<button id="deco" class="pill" data-act="edit">${IC.brush}Decorate</button>` : '') +
+      (screen !== 'closet' && screen !== 'cafe' ? `<button id="deco" class="pill" data-act="edit">${IC.brush}Decorate</button>` : '') +
       (screen === 'yard' || screen === 'home' ? `<button id="door" class="pill" data-act="go" data-v="${screen === 'yard' ? 'home' : 'yard'}">${screen === 'yard' ? IC.house + 'Go inside' : IC.farm + 'Garden'}</button>` : '');
+    if (!edit && UI.hudExtra) $('hud').insertAdjacentHTML('beforeend', UI.hudExtra(screen));
+    refresh();
   }
   function nav() {
     const n = Object.values(S.basket).reduce((t, b) => t + b.n, 0), gifts = S.animals.filter(a => G.giftReady(a, now())).length;
-    const order = S.orders.some(o => G.canDeliver(S, o));
-    const b = (id, icon, label, act, dot) => `<button data-act="${act}" data-v="${id}" class="${(screen === id || id === 'yard' && screen === 'home') && !sheetName || sheetName === id ? 'on' : ''}">${icon}${label}${dot ? `<span class="dot">${dot}</span>` : ''}${id === 'market' && order ? '<span class="dot ready" aria-label="An order is ready"></span>' : ''}</button>`;
+    const ready = Object.keys(G.NEIGHBORS).some(w => G.canGive(S, w) || G.heartDue(S, w));
+    const b = (id, icon, label, act, dot, extra = '') => `<button data-act="${act}" data-v="${id}" class="${(screen === id || id === 'yard' && screen === 'home') && !sheetName || sheetName === id ? 'on' : ''}">${icon}${label}${dot ? `<span class="dot">${dot}</span>` : ''}${extra}</button>`;
     $('nav').hidden = !!edit;
-    $('nav').innerHTML = b('farm', IC.farm, 'Farm', 'go') + b('yard', IC.house, 'House', 'go') + b('closet', IC.closet, 'Closet', 'go') + b('animals', IC.paw, 'Animals', 'sheet', gifts) + b('market', IC.basket, 'Market', 'sheet', n);
+    $('nav').innerHTML = b('farm', IC.farm, 'Farm', 'go') + b('cafe', IC.cup, 'Café', 'go', n, ready ? '<span class="dot ready" aria-label="A neighbor is waiting"></span>' : '') + b('yard', IC.house, 'House', 'go') + b('closet', IC.closet, 'Closet', 'go') + b('animals', IC.paw, 'Animals', 'sheet', gifts);
   }
 
   /* ---------- scenes: a 400 x 800 world, standing on the bottom of the screen ---------- */
   const H = 800;
   function frame(inner, cls = '') {
     const r = $('stage').getBoundingClientRect(), h = 400 * r.height / r.width, tall = h >= H, w = tall ? 400 : H * r.width / r.height;
-    $('stage').innerHTML = `<svg id="scene" class="${cls}" viewBox="${tall ? `0 ${H - h} 400 ${h}` : `${(400 - w) / 2} 0 ${w} ${H}`}" role="img" aria-label="${screen === 'home' ? 'Inside the house' : screen === 'yard' ? 'The garden' : 'The farm'}">${inner}</svg>`;
+    $('stage').innerHTML = `<svg id="scene" class="${cls}" viewBox="${tall ? `0 ${H - h} 400 ${h}` : `${(400 - w) / 2} 0 ${w} ${H}`}" role="img" aria-label="${{ home: 'Inside the house', yard: 'The garden', farm: 'The farm', cafe: 'The café' }[screen]}">${inner}</svg>`;
   }
   function world(e) { const m = $('scene').getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; }
 
@@ -156,7 +167,7 @@
 
   const plotPos = i => [59 + 94 * (i % 4), 594 + 82 * Math.floor(i / 4)];
   const thirsty = p => p && !G.isRipe(p) && p.water < .5;
-  const plotKey = p => p ? [p.crop, G.stage(p), Math.round(p.health / 4), Math.ceil(p.water * 4), thirsty(p)].join() : 'x';
+  const plotKey = p => p ? [p.crop, G.stage(p), Math.round(p.health / 4), Math.ceil(p.water * 4), thirsty(p), !!p.bloom, p.extra || 0].join() : 'x';
   function plotSvg(i) {
     const p = S.plots[i], { P, E, R, L, C } = A;
     // beds she hasn't bought yet are still wild grass
@@ -169,9 +180,12 @@
     const st = G.stage(p);
     if (p.health < 45 && !p.water && st < 3) s += L('M-36,-2 l7,4 l-3,6 M26,-6 l6,5 l5,-1 M-6,24 l6,3 l5,-3', '#A9866C', 1.6);
     const one = A.crop(p.crop, st, p.health);
+    if (p.bloom) s += UI.bloomGlow(p.crop);
     s += `<g class="plants"><g class="${st === 3 ? 'ripe' : ''}">${[[-30, -13], [0, -15], [30, -13], [-30, 25], [0, 23], [30, 25]].map(q => `<g transform="translate(${q[0]},${q[1]}) scale(.54)">${E(0, 1, 18, 5, deep)}${one}</g>`).join('')}</g></g>`;
     if (st === 3) s += [[-38, -34], [38, -30], [14, 2]].map((q, k) => `<g transform="translate(${q[0]},${q[1]})"><path class="twinkle" style="animation-delay:${k * .5}s" d="M0,-6 L1.600,-1.600 6,0 1.600,1.600 0,6 -1.600,1.600 -6,0 -1.600,-1.600Z" fill="#FFF4C2" stroke="#F3CF7C" stroke-width=".8"/></g>`).join('');
-    else if (thirsty(p)) s += `<g class="bubble">${C(27, -30, 13, '#FFFFFF')}${C(16, -17, 3, '#FFFFFF')}${P('M27,-41 C31,-35 33,-33 33,-30 A6,6 0 0 1 21,-30 C21,-33 23,-35 27,-41Z', p.water ? '#A9D6EA' : '#7FBFE0')}</g>`;
+    if (p.bloom) s += UI.bloomShine(p.crop);
+    if (p.extra) s += `<g transform="translate(-30,-32)">${C(0, 0, 12, '#FFFFFF')}<text y="4.500" text-anchor="middle" font-size="13" font-weight="600" fill="#B8476B">+1</text></g>`;
+    if (st !== 3 && thirsty(p)) s += `<g class="bubble">${C(27, -30, 13, '#FFFFFF')}${C(16, -17, 3, '#FFFFFF')}${P('M27,-41 C31,-35 33,-33 33,-30 A6,6 0 0 1 21,-30 C21,-33 23,-35 27,-41Z', p.water ? '#A9D6EA' : '#7FBFE0')}</g>`;
     return s;
   }
 
@@ -226,7 +240,7 @@
       ${decor(it => rug(it) && lane(it))}${decor(it => !rug(it) && lane(it))}
       <g id="girl" class="girl" style="pointer-events:none"><g class="bob"><g class="turn"><g transform="scale(.53)">${Avatar.draw(S.look)}</g></g></g></g>
       <rect id="field" x="-600" y="548" width="1600" height="500" fill="#B9DBA9"/>${R(8, 549, 384, 254, 12, '#A98268')}
-      ${S.plots.map((p, i) => `<g class="${i <= S.open ? 'tap ' : ''}plot" ${i <= S.open ? `data-plot="${i}" role="button"` : ''} transform="translate(${plotPos(i)})" aria-label="${i >= S.open ? 'Buy plot' : p ? G.CROPS[p.crop].name : 'Empty plot'}">${plotSvg(i)}</g>`).join('')}
+      ${S.plots.map((p, i) => `<g class="${i <= S.open ? 'tap ' : ''}plot" ${i <= S.open ? `data-plot="${i}" role="button"` : ''} transform="translate(${plotPos(i)})" aria-label="${i >= S.open ? 'Buy plot' : p ? G.CROPS[p.crop].name : 'Empty plot'}">${plotSvg(i)}</g>`).join('')}<g id="pairs" pointer-events="none">${UI.pairSvg(plotPos)}</g>
       ${dusk(k)}${edit ? '' : critters(k, 370, 490)}`, k.night ? 'night' : '');
     keys = S.plots.map(plotKey);
     placeGirl();
@@ -278,6 +292,7 @@
     g.style.transitionDuration = secs + 's'; girlX = x; girlY = y; g.style.transform = standAt();
     g.classList.toggle('walk', secs > 0);
     const arrive = () => {
+      if (!g.isConnected) return; // the screen changed while she was on her way
       g.classList.remove('walk'); setDepth(row); g.style.transform = standAt(); face(1);
       if (pose) { g.getBoundingClientRect(); g.classList.add(pose); poseT = setTimeout(() => g.classList.remove(pose), POSES[pose]); }
       if (row >= 0) rest();
@@ -286,7 +301,7 @@
     return secs;
   }
   // back to the lane once she has had nothing to do for a few seconds
-  function rest() { clearTimeout(idleT); idleT = setTimeout(() => { if (sheetName || g) rest(); else walk(girlX, -1); }, 3200); }
+  function rest() { clearTimeout(idleT); idleT = setTimeout(() => { if (sheetName || g) rest(); else if ($('girl')) walk(girlX, -1); }, 3200); }
   const tend = (i, pose) => walk(plotPos(i)[0] - 26, Math.floor(i / 4), pose);
   function sortIn(el, y) { el.dataset.y = y; const m = $('mid'); let n = [...m.children].find(c => c !== el && +c.dataset.y > y) || null; if (el.nextSibling !== n || el.parentNode !== m) m.insertBefore(el, n); }
   function giftBubble(a) { return G.giftReady(a, now()) ? `<g class="bubble">${A.C(8, -84, 17, '#FFF')}${A.C(6, -64, 3.500, '#FFF')}<g transform="translate(8,-73) scale(.55)">${A.goods[G.ANIMALS[a.kind].gift]()}</g></g>` : ''; }
@@ -322,22 +337,23 @@
 
   /* ---------- closet ---------- */
   const K = Avatar.CLOSET;
-  const owns = (tab, id) => !K[tab].items[id][1] || S.owned.includes(id);
+  const owns = (tab, id) => S.owned.includes(id) || !K[tab].items[id][1] && !K[tab].items[id][3];
   const PIC_BOX = { hair: '-72 -206 144 158', glasses: '-46 -182 92 100', jewelry: '-27 -143 54 52', hat: '-66 -232 132 144', shoes: '-32 -48 64 60', outfit: '-54 -112 108 120' };
   const wearPic = (tab, id, look) => `<svg class="th" viewBox="${PIC_BOX[tab]}">${Avatar.draw({ ...look, hat: tab === 'hat' ? id : 'none', [tab]: id })}</svg>`;
   function drawCloset(twirl) {
     const look = tryOn || S.look, t = K[closetTab], old = document.querySelector('.panel .strip'), sx = old && old.dataset.t === closetTab ? old.scrollLeft : 0, tx = (document.querySelector('.panel .tabs') || {}).scrollLeft || 0;
     const cost = tryOn && !owns(closetTab, tryOn[closetTab]) ? K[closetTab].items[tryOn[closetTab]] : null;
+    const from = cost && cost[3];
     $('stage').innerHTML = `<div id="closet"><div class="doll"><svg viewBox="-80 -222 160 232"><g class="${twirl ? 'twirl' : ''}"><g class="idle">${Avatar.draw(look)}</g></g></svg></div>
-      ${cost ? `<div class="buybar">${cost[2] > level() ? `<button class="btn plain" data-act="soon" data-v="${cost[2]}">Unlocks at level ${cost[2]}</button>` : `<button class="btn" data-act="buyWear">Buy ${cost[0].toLowerCase()} ${price(cost[1])}</button>`}</div>` : ''}
+      ${cost ? `<div class="buybar">${from ? `<button class="btn plain" data-act="present" data-v="${from}">${from}</button>` : cost[2] > level() ? `<button class="btn plain" data-act="soon" data-v="${cost[2]}">Unlocks at level ${cost[2]}</button>` : `<button class="btn" data-act="buyWear">Buy ${cost[0].toLowerCase()} ${price(cost[1])}</button>`}</div>` : ''}
       <div class="panel"><div class="tabs">${Object.entries(K).map(([id, c]) => `<button data-act="ctab" data-v="${id}" class="${id === closetTab ? 'on' : ''}">${c.name}</button>`).join('')}</div>
       <div class="dyes">${t.colors.map((c, i) => `<button data-act="dye" data-v="${i}" class="${look[t.color] === i ? 'on' : ''}" style="background:${c}" aria-label="Color ${i + 1}"></button>`).join('')}</div>
-      <div class="strip" data-t="${closetTab}">${Object.entries(t.items).map(([id, d]) => { const own = owns(closetTab, id), soon = !own && d[2] > level(); return `<button class="tile ${look[closetTab] === id ? 'on' : ''} ${soon ? 'locked' : ''}" data-act="wear" data-v="${id}"><div class="pic">${wearPic(closetTab, id, look)}</div>${d[0]}${own ? '' : soon ? `<small>Level ${d[2]}</small>` : price(d[1])}</button>`; }).join('')}</div></div></div>`;
+      <div class="strip" data-t="${closetTab}">${Object.entries(t.items).map(([id, d]) => { const own = owns(closetTab, id), soon = !own && (!!d[3] || d[2] > level()); return `<button class="tile ${look[closetTab] === id ? 'on' : ''} ${soon ? 'locked' : ''}" data-act="wear" data-v="${id}"><div class="pic">${wearPic(closetTab, id, look)}</div>${d[0]}${own ? '' : d[3] ? `<small>${d[3]}</small>` : soon ? `<small>Level ${d[2]}</small>` : price(d[1])}</button>`; }).join('')}</div></div></div>`;
     document.querySelector('.panel .strip').scrollLeft = sx; document.querySelector('.panel .tabs').scrollLeft = tx;
     if (twirl) sparkles(...mid(document.querySelector('.doll')));
   }
 
-  function draw() { document.body.classList.toggle('editing', !!edit); if (screen === 'farm') drawFarm(); else if (screen === 'home') drawHome(); else if (screen === 'yard') drawYard(); else drawCloset(); }
+  function draw() { A.look = S.look; document.body.classList.toggle('editing', !!edit); document.body.classList.toggle('cafe-on', screen === 'cafe'); if (SCREENS[screen]) SCREENS[screen](); else if (screen === 'farm') drawFarm(); else if (screen === 'home') drawHome(); else if (screen === 'yard') drawYard(); else drawCloset(); refresh(); }
   function all() { hud(); nav(); tray(); draw(); }
 
   /* ---------- decorating ---------- */
@@ -352,7 +368,11 @@
       return `<button class="tile ${on ? 'on' : ''} ${soon ? 'locked' : ''}" data-act="${soon ? 'soon' : act}" data-v="${soon ? d.level : id}"><div class="pic">${pic}</div>${d.name}${note || (own ? '' : soon ? `<small>Level ${d.level}</small>` : price(d.price))}</button>`;
     };
     const shop = list => Object.entries(list).sort((a, b) => a[1].level - b[1].level || a[1].price - b[1].price);
-    if (trayTab === 0) tiles = shop(A.ITEMS).filter(([, d]) => d.in.includes(screen === 'home' ? 'room' : screen)).sort((a, b) => !!p.store[b[0]] - !!p.store[a[0]]).map(([id, d]) => tile(id, 'add', A.thumb.item(id), d, !!p.store[id], false, p.store[id] ? `<small>${p.store[id]} to place</small>` : '')).join('');
+    const here = screen === 'home' ? 'room' : screen, fits = ([, d]) => d.in.includes(here);
+    // presents from neighbors and the album have no price: they show once earned
+    const given = id => p.store[id] || p.items.some(it => it.id === id);
+    if (trayTab === 0) tiles = shop(A.ITEMS).filter(fits).filter(([id, d]) => !d.gift || given(id)).sort((a, b) => !!p.store[b[0]] - !!p.store[a[0]] || !!b[1].gift - !!a[1].gift).map(([id, d]) =>
+      d.gift && !p.store[id] ? `<button class="tile" data-act="placed"><div class="pic">${A.thumb.item(id)}</div>${d.name}<small>Placed</small></button>` : tile(id, 'add', A.thumb.item(id), d, !!p.store[id], false, p.store[id] ? `<small>${p.store[id]} to place</small>` : '')).join('');
     else if (screen === 'farm') tiles = A.BARNS.map((d, i) => tile(i, 'barn', A.svg(-94, -186, 204, 194, A.farm.barn(d), 'th'), d, true, S.field.barn === i)).join('');
     else if (screen === 'yard') tiles = A.PAINTS.map((d, i) => tile(i, 'paint', A.svg(-98, -180, 196, 190, A.house(i), 'th'), d, true, S.yard.paint === i)).join('');
     else if (trayTab === 1) tiles = shop(A.WALLS).map(([id, d]) => tile(id, 'wall', swatch(d, id), d, S.room.walls.includes(id) || !d.price, S.room.wall === id)).join('');
@@ -371,23 +391,21 @@
   /* ---------- sheets ---------- */
   function sheet(name, arg) {
     if (name && name !== sheetName) flushPlants();
+    // the new-color panel is done with once it has been closed
+    if (sheetName === 'color' && name !== 'color') { S.fresh.shift(); save(); }
     const fresh = name !== sheetName; sheetName = name; sheetArg = arg; nav();
-    const old = document.querySelector('.body'), sy = old && !fresh ? old.scrollTop : 0;
-    if (!name) { $('sheet').hidden = true; $('sheet').innerHTML = ''; soonLevel(); return; }
-    const [title, body, locked] = SHEETS[name](arg); sheetHtml = body;
+    const old = document.querySelector('#sheet .body'), sy = old && !fresh ? old.scrollTop : 0;
+    if (!name) { $('sheet').hidden = true; $('sheet').innerHTML = ''; soon(); refresh(); return; }
+    const [title, body, locked, cls = ''] = SHEETS[name](arg); sheetHtml = body;
     $('sheet').hidden = false;
-    $('sheet').innerHTML = `<section class="card ${name === 'level' ? 'party' : ''}" role="dialog" aria-label="${title}" ${fresh ? '' : 'style="animation:none"'}><header><h2>${title}</h2>${locked ? '' : `<button class="x" data-act="close" aria-label="Close">${IC.close}</button>`}</header><div class="body">${body}</div></section>`;
-    document.querySelector('.body').scrollTop = sy;
+    $('sheet').innerHTML = `<section class="card ${name === 'level' || name === 'color' ? 'party' : ''} ${cls}" role="dialog" aria-label="${title}" ${fresh ? '' : 'style="animation:none"'}><header><h2>${title}</h2>${locked ? '' : `<button class="x" data-act="close" aria-label="Close">${IC.close}</button>`}</header><div class="body">${body}</div></section>`;
+    document.querySelector('#sheet .body').scrollTop = sy;
+    refresh();
   }
-  const flushPlants = () => { const t = now(); S.plots.forEach(p => G.advance(p, t)); };
+  // grow everything up to now; a flower that ripened next to another color may have bloomed
+  const flushPlants = () => { const news = G.ripen(S, now()); if (news.length) save(); return news; };
   const bar = (label, v, c) => `<div class="stat">${label}<div class="bar ${c}"><i style="width:${v}%"></i></div></div>`;
   const SHEETS = {
-    seeds() {
-      const l = level(), empty = S.plots.slice(0, S.open).filter(p => !p).length;
-      return ['Plant something', `<div class="grid">${Object.entries(G.CROPS).map(([id, c]) => c.level > l ? `<div class="tile locked"><div class="pic">${A.thumb.crop(id)}</div>${c.name}<small>Level ${c.level}</small></div>` :
-        `<button class="tile ${S.lastSeed === id ? 'on' : ''}" data-act="seed" data-v="${id}"><div class="pic">${A.thumb.crop(id)}</div>${c.name}<small>${time(c.grow)}</small>${c.cost ? price(c.cost) : '<span class="price">Free</span>'}</button>`).join('')}</div>
-        ${empty > 1 ? `<div class="acts"><button class="btn" data-act="seedAll">Fill ${empty} plots with ${G.CROPS[S.lastSeed].name.toLowerCase()} ${G.CROPS[S.lastSeed].cost ? price(G.CROPS[S.lastSeed].cost * empty) : ''}</button></div>` : ''}`];
-    },
     plant(i) {
       const p = S.plots[i], c = G.CROPS[p.crop];
       const mood = p.health >= 85 ? 'Happy and healthy' : p.health >= 50 ? 'A little droopy' : 'Very thirsty and sad';
@@ -396,19 +414,6 @@
         <div class="acts"><button class="btn plain" data-act="dig" data-v="${i}">Sell early ${price(G.value(p))}</button><button class="btn" data-act="waterOne" data-v="${i}">${IC.drop}Water</button></div>`];
     },
     plot() { const n = G.PLOT_PRICES[S.open - G.START_PLOTS]; return ['Add a garden bed?', `<p class="note">More room for more plants.</p><div class="acts"><button class="btn" data-act="buyPlot">Buy ${price(n)}</button></div>`]; },
-    market() {
-      const b = Object.entries(S.basket), total = b.reduce((t, x) => t + x[1].v, 0), t = now();
-      const orders = S.orders.map((o, i) => {
-        if (!o || !o.want) return `<div class="order wait">${o ? `New order in ${time(o.at - t)}` : 'New order soon'}</div>`;
-        const want = Object.entries(o.want), ok = G.canDeliver(S, o);
-        return `<div class="order ${ok ? 'ok' : ''}"><div class="wants">${want.map(([id, n]) => { const have = Math.min(n, S.basket[id] ? S.basket[id].n : 0); return `<div class="want ${have === n ? 'got' : ''}"><div class="pic">${A.thumb.any(id)}</div><b>${have}/${n}</b></div>`; }).join('')}<div class="reward">${price(o.pay)}<small>+${o.xp} XP</small></div></div>
-          <p>${want.map(([id, n]) => amount(id, n)).join(' and ')}</p>
-          <div class="btns"><button class="btn plain small" data-act="swap" data-v="${i}">Swap</button><button class="btn small" data-act="deliver" data-v="${i}" ${ok ? '' : 'disabled'}>Deliver</button></div></div>`;
-      }).join('');
-      const basket = b.length ? b.map(([id, x]) => `<div class="row"><div class="pic">${A.thumb.any(id)}</div><div class="mid"><b>${nameOf(id)}</b><small>${x.n} in your basket</small></div><button class="btn plain small" data-act="sell" data-v="${id}">Sell ${price(x.v)}</button></div>`).join('') + `<div class="acts"><button class="btn" data-act="sellAll">Sell everything ${price(total)}</button></div>`
-        : '<p class="note">Your basket is empty. Harvest plants or collect gifts from your animals, then sell them here.</p>';
-      return ['Market', `<h3>Orders</h3>${orders}<h3>Your basket</h3>${basket}`];
-    },
     animals() {
       const t = now();
       return ['Animals', Object.entries(G.ANIMALS).map(([k, d]) => {
@@ -440,13 +445,14 @@
   const plotAt = i => { const r = document.querySelector(`[data-plot="${i}"]`); return r ? mid(r) : [innerWidth / 2, innerHeight / 2]; };
   const kindOf = i => { const p = S.plots[i]; if (i >= S.open) return 'buy'; if (!p) return 'seeds'; G.advance(p, now()); return G.isRipe(p) ? 'harvest' : p.water < .6 ? 'water' : 'info'; };
   function sow(i, id, delay) {
-    const c = G.CROPS[id]; if (c.level > level() || !pay(c.cost)) return false;
-    S.plots[i] = G.newPlant(id, now()); redrawPlot(i, 'sprout', delay + .35); save();
+    if (!G.sow(S, i, id, now())) { if (S.coins < G.CROPS[id].cost) short(G.CROPS[id].cost); return false; }
+    redrawPlot(i, 'sprout', delay + .35); redrawPairs(); hud(); save();
     const [x, y] = plotPos(i);
     for (let k = 0; k < 7; k++) bit(x - 8 + rand(-6, 6), y - 66 + rand(-6, 6), 'seed', A.E(0, 0, 2.6, 3.4, k % 2 ? '#FFF0C9' : '#8A5F4A'), { delay: delay + k * .05, dx: (k - 3) * 11 + rand(-4, 4), dy: rand(48, 76) });
     dust(x, y + 6, 30, delay + .4, '#C9A287');
     return true;
   }
+  const redrawPairs = () => { const g = $('pairs'); if (g) g.innerHTML = UI.pairSvg(plotPos); };
   // water arcs from where her can is over that bed
   function water(i, delay) {
     const p = S.plots[i]; G.advance(p, now()); p.water = 1; play('water'); redrawPlot(i, 'perk', delay + .55); save();
@@ -455,10 +461,12 @@
     rise(sx, sy - 20, IC.drop);
   }
   function harvest(i) {
-    const p = S.plots[i], v = G.value(p), [x, y] = plotAt(i), [px, py] = plotPos(i), art = A.thumb.crop(p.crop);
-    G.addToBasket(S, p.crop, v); S.plots[i] = null; play('harvest'); petals(x, y, 6); rise(x, y - 24, '+1');
-    gainXp(G.CROPS[p.crop].xp); redrawPlot(i); hud(); nav(); save();
-    toMarket(art, [x, y], 2); dust(px, py, 32);
+    flushPlants(); // a bloom is decided before anything leaves the bed
+    const [x, y] = plotAt(i), [px, py] = plotPos(i), got = G.pick(S, i); if (!got) return;
+    play('harvest'); petals(x, y, got.isNew ? 14 : 6); rise(x, y - 24, '+' + got.n);
+    if (got.levels) levelled(); if (got.isNew) soon();
+    redrawPlot(i); redrawPairs(); hud(); nav(); save();
+    toCafe(A.thumb.crop(got.id), [x, y], 2); dust(px, py, 32);
   }
   function doPlot(i, kind) {
     if (kind === 'water') water(i, tend(i, 'water'));
@@ -482,7 +490,7 @@
   }
   function collect(a, x, y) {
     const d = G.ANIMALS[a.kind]; G.addToBasket(S, d.gift, G.giftValue(a)); a.fedAt = 0; gainXp(G.GIFT_XP); play('harvest'); petals(x, y); rise(x, y - 20, '+1'); save(); hud(); nav(); gifts(); animalDoes(a.kind, 'squish', 700);
-    toMarket(A.thumb.good(d.gift), [x, y]);
+    toCafe(A.thumb.good(d.gift), [x, y]);
   }
   function gifts() { if (screen === 'farm') S.animals.forEach(a => { const g = document.querySelector(`[data-pet=${a.kind}] .gift`); if (g) { const r = G.giftReady(a, now()); if (!!g.firstChild !== r) g.innerHTML = giftBubble(a); } }); }
   // a new friend hops out of the barn
@@ -499,17 +507,15 @@
     sheet(v, el) { play('tap'); sheet(v, el.dataset.a); if (v === 'nameAnimal') $('nm').select(); },
     close() { sheet(null); },
     edit() { play('tap'); sheet(null); edit = true; sel = -1; trayTab = 0; all(); },
-    done() { play('tap'); edit = null; sel = -1; all(); flush(); soonLevel(); },
+    done() { play('tap'); edit = null; sel = -1; all(); flush(); soon(); },
     soon(n) { play('no'); toast(`Unlocks at level ${n}`); },
     buyPlot() { if (pay(G.PLOT_PRICES[S.open - G.START_PLOTS])) { S.open++; play('coin'); sheet(null); draw(); dust(...plotPos(S.open - 1), 34); save(); } },
-    deliver(i, el) { const at = mid(el), got = S.orders[i] && S.orders[i].pay, up = G.deliver(S, +i, now()); if (up < 0) return; play('coin'); if (up) levelled(); hud(); sheet('market'); rise(at[0], at[1] - 20, IC.coin + '+' + got); coinsFrom(at); save(); },
-    swap(i) { G.swapOrder(S, +i, now()); play('tap'); sheet('market'); save(); },
-    seed(id) { S.lastSeed = id; if (S.coins < G.CROPS[id].cost) return void pay(G.CROPS[id].cost); const wait = tend(target, 'plant'); if (sow(target, id, wait)) { play('plant'); sheet(null); } },
-    seedAll() { const cost = G.CROPS[S.lastSeed].cost; if (S.coins < cost) return void pay(cost); let n = 0; const wait = tend(target, 'plant'); for (let i = 0; i < S.open; i++) if (!S.plots[i]) { if (S.coins < G.CROPS[S.lastSeed].cost && n) break; if (!sow(i, S.lastSeed, wait)) break; n++; } if (n) { play('plant'); sheet(null); } },
+    seed(id) { S.lastSeed = id; if (S.coins < G.CROPS[id].cost) return void short(G.CROPS[id].cost); const wait = tend(target, 'plant'); if (sow(target, id, wait)) { play('plant'); sheet(null); } },
+    seedAll() { const id = S.lastSeed, cost = G.CROPS[id].cost; if (S.coins < cost) return void short(cost); let n = 0; const wait = tend(target, 'plant'); for (let i = 0; i < S.open; i++) if (!S.plots[i]) { if (S.coins < cost && n) break; if (!sow(i, id, wait)) break; n++; } if (n) { play('plant'); sheet(null); } },
+    placed() { play('tap'); toast('It\'s already out. Tap it to move it'); },
+    present(v) { play('no'); toast(v); },
     waterOne(i) { sheet(null); water(+i, tend(+i, 'water')); },
-    dig(i) { const p = S.plots[i], v = G.value(p), [x, y] = plotAt(i); S.coins += v; S.plots[i] = null; play('coin'); sheet(null); redrawPlot(i, 'pop'); rise(x, y, IC.coin + '+' + v); hud(); coinsFrom([x, y]); save(); },
-    sell(id, el) { const at = mid(el); S.coins += S.basket[id].v; delete S.basket[id]; play('coin'); hud(); nav(); sheet('market'); coinsFrom(at); save(); },
-    sellAll(v, el) { const at = mid(el), t = Object.values(S.basket).reduce((t, x) => t + x.v, 0); S.coins += t; S.basket = {}; play('coin'); hud(); sheet(null); rise(at[0], at[1], IC.coin + '+' + t); coinsFrom(at); save(); },
+    dig(i) { const p = S.plots[i]; if (!p) return; const v = G.value(p), [x, y] = plotAt(i); S.coins += v; S.plots[i] = null; play('coin'); sheet(null); redrawPlot(i, 'pop'); redrawPairs(); rise(x, y, IC.coin + '+' + v); hud(); coinsFrom([x, y]); save(); },
     adopt(k) { if (G.ANIMALS[k].level <= level() && pay(G.ANIMALS[k].price)) { S.animals.push(G.newAnimal(k)); if (G.HOMES[k]) S.field.items.push({ ...G.HOMES[k] }); play('level'); if (screen === 'farm') draw(); sheet('nameAnimal', k); comeOut(k); save(); } },
     feed(k, el) { const a = S.animals.find(a => a.kind === k); if (pay(G.FEED_COST)) { a.fedAt = now(); play('pet'); const [x, y] = mid(el); sheet('animals'); rise(x, y, IC.heart); feedIt(k); save(); } },
     pet(k, el) { const [x, y] = mid(el); sheet('animals'); petIt(S.animals.find(a => a.kind === k), x, y); },
@@ -517,11 +523,11 @@
     saveAnimal(k) { const a = S.animals.find(a => a.kind === k); a.name = val('nm') || a.name; save(); sheet('animals'); },
     sound() { S.sound = !S.sound; S.name = val('nm'); S.farm = val('fm') || S.farm; play('tap'); save(); sheet('settings'); },
     saveNames() { S.name = val('nm') || S.name; S.farm = val('fm') || S.farm; save(); sheet(null); hud(); },
-    start() { S.name = val('nm') || 'Farmer'; S.farm = val('fm') || 'Ribbon Farm'; flush(); sheet(null); hud(); play('level'); toast(`Hi ${S.name}! Tap a garden bed to plant`); },
+    start() { S.name = val('nm') || 'Farmer'; S.farm = val('fm') || 'Ribbon Farm'; flush(); hud(); play('level'); sheet('intro', 0); },
     ctab(v) { closetTab = v; tryOn = null; play('tap'); drawCloset(); },
     wear(id) { play('tap'); const was = (tryOn || S.look)[closetTab]; if (owns(closetTab, id)) { tryOn = null; S.look[closetTab] = id; save(); } else tryOn = { ...S.look, [closetTab]: id }; drawCloset(was !== id); },
     dye(i) { play('tap'); const c = K[closetTab].color; S.look[c] = +i; if (tryOn) tryOn[c] = +i; save(); drawCloset(); },
-    buyWear() { const id = tryOn[closetTab]; if (K[closetTab].items[id][2] <= level() && pay(K[closetTab].items[id][1])) { S.owned.push(id); S.look = tryOn; tryOn = null; play('level'); drawCloset(true); petals(innerWidth / 2, innerHeight * .35, 16); save(); } },
+    buyWear() { const id = tryOn[closetTab]; if (!K[closetTab].items[id][3] && K[closetTab].items[id][2] <= level() && pay(K[closetTab].items[id][1])) { S.owned.push(id); S.look = tryOn; tryOn = null; play('level'); drawCloset(true); petals(innerWidth / 2, innerHeight * .35, 16); save(); } },
     ttab(i) { trayTab = +i; sel = -1; tray(); draw(); },
     add(id) {
       const p = place(), d = A.ITEMS[id]; if (p.store[id]) { if (!--p.store[id]) delete p.store[id]; } else if (!pay(d.price)) return;
@@ -537,11 +543,13 @@
   let tapped = 0; // when a tap on the scene ended; its trailing click must not hit a sheet that just opened
   document.addEventListener('click', e => {
     if (e.timeStamp - tapped < 350 && e.target.closest('#sheet')) return;
-    if (e.target.id === 'sheet' && sheetName !== 'welcome') return sheet(null);
+    // conversations move on with a tap anywhere
+    if (sheetName === 'scene' || sheetName === 'intro') { if (e.target.closest('#sheet') && !e.target.closest('[data-act]')) return ACT.next(); }
+    else if (e.target.id === 'sheet' && sheetName !== 'welcome') return sheet(null);
     const b = e.target.closest('[data-act]'); if (!b || (edit && b.closest('#scene'))) return;
     ACT[b.dataset.act](b.dataset.v, b);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const b = document.querySelector('.card .acts .btn:last-child'); if (b) b.click(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const b = document.querySelector('#sheet .card .acts .btn:last-child'); if (b) b.click(); } });
 
   /* ---------- touching the scene: tap, swipe over beds, drag decor ---------- */
   let g = null;
@@ -580,21 +588,25 @@
   /* ---------- clock ---------- */
   let pressing = false, letGo;
   addEventListener('pointerdown', () => { clearTimeout(letGo); pressing = true; }, true);
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { letGo = setTimeout(() => { pressing = false; soonLevel(); }, 120); }, true);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { letGo = setTimeout(() => { pressing = false; soon(); }, 120); }, true);
   let hour = new Date().getHours(), dots = '';
   function tick() {
-    flushPlants();
+    const news = flushPlants();
+    if (news.some(b => b.id)) toast('Something special is blooming!');
     const h = new Date().getHours(); if (h !== hour) { hour = h; if (!edit && screen !== 'closet') draw(); }
     if (screen === 'farm') {
       S.plots.forEach((p, i) => { if (plotKey(p) !== keys[i]) redrawPlot(i); });
+      if (news.length) redrawPairs();
       gifts();
     }
-    if (G.fillOrders(S, now())) save();
-    const d = S.animals.map(a => +G.giftReady(a, now())).join('') + S.orders.map(o => +G.canDeliver(S, o)).join(''); if (d !== dots && !pressing) { dots = d; nav(); }
+    const came = G.visit(S, now()); if (came) save();
+    const d = S.animals.map(a => +G.giftReady(a, now())).join('') + Object.keys(G.NEIGHBORS).map(w => +G.canGive(S, w)).join(''); if ((d !== dots || came) && !pressing) { dots = d; nav(); hud(); }
     if (pressing) return; // redrawing under a finger would swallow the tap
+    if (SCREENS[screen] && UI.stale && UI.stale()) draw();
     if (sheetName === 'plant' && !(S.plots[sheetArg] && !G.isRipe(S.plots[sheetArg]))) sheet(null);
-    else if ((sheetName === 'plant' || sheetName === 'animals' || sheetName === 'market') && SHEETS[sheetName](sheetArg)[1] !== sheetHtml) sheet(sheetName, sheetArg);
-    else if (!levelT) showLevel();
+    else if (['plant', 'animals', 'basket', 'recipes', 'talk'].includes(sheetName) && SHEETS[sheetName](sheetArg)[1] !== sheetHtml) sheet(sheetName, sheetArg);
+    else if (!nextT) showNext();
+    refresh();
   }
   setInterval(() => { if (!document.hidden) tick(); }, 1000);
   setInterval(() => { if (!document.hidden) { S.savedAt = now(); save(); } }, 20000);
@@ -603,8 +615,15 @@
 
   // Android calls these: screen edges, and the back button (returns true if the game used it)
   window.setInsets = (t, b) => { document.documentElement.style.setProperty('--sat', t + 'px'); document.documentElement.style.setProperty('--sab', b + 'px'); if (!sheetName) draw(); };
-  window.goBack = () => { if (sheetName === 'welcome') return false; if (sheetName) sheet(null); else if (edit) ACT.done(); else if (screen === 'home') ACT.go('yard'); else if (screen !== 'farm') ACT.go('farm'); else return false; return true; };
+  window.goBack = () => { if (sheetName === 'welcome') return false; if (UI.back && UI.back()) return true;
+    if (sheetName === 'scene' || sheetName === 'intro') ACT.next(); else if (sheetName) sheet(null); else if (edit) ACT.done(); else if (screen === 'home') ACT.go('yard'); else if (screen !== 'farm') ACT.go('farm'); else return false; return true; };
 
-  flushPlants(); if (G.fillOrders(S, now())) save(); all();
-  if (!S.farm) sheet('welcome'); else soonLevel();
+  // the other files register their screens, panels and actions, then start the game
+  function boot() {
+    flushPlants(); if (G.visit(S, now())) save(); all();
+    if (!S.farm) sheet('welcome'); else soon();
+  }
+  window.UI = Object.assign(window.UI || {}, { S, G, A, IC, $, now, esc, price, time, level, play, toast, rise, petals, shower, sparkles, fly, coinsFrom, toCafe, navIcon, mid, temp, div, rand, calm,
+    save, flush, hud, nav, sheet, draw, all, frame, soon, levelled, short, nameOf, amount, wearPic, val, clamp, swatch, SHEETS, ACT, SCREENS, hooks, boot, plotPos,
+    state: () => ({ screen, sheetName, sheetArg, edit, pressing }), redrawPlot });
 })();

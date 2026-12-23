@@ -22,12 +22,12 @@ New games start with **150 coins**. Radish seeds stay free so nobody gets stuck.
 | Crop | Time | Seed | Sells | XP | Level |
 | --- | --- | --- | --- | --- | --- |
 | Radish | 1 min | 0 | 2 | 1 | 1 |
-| Strawberry | 5 min | 4 | 10 | 2 | 1 |
-| Tulip | 15 min | 8 | 22 | 4 | 2 |
-| Carrot | 30 min | 12 | 34 | 6 | 3 |
-| Blueberry | 1 h | 20 | 58 | 9 | 4 |
-| Lavender | 2 h | 30 | 94 | 13 | 5 |
-| Rose | 4 h | 45 | 150 | 18 | 7 |
+| Strawberry | 3 min | 4 | 10 | 2 | 1 |
+| Tulip | 10 min | 8 | 22 | 4 | 2 |
+| Carrot | 20 min | 12 | 34 | 6 | 3 |
+| Blueberry | 40 min | 20 | 58 | 9 | 4 |
+| Lavender | 90 min | 30 | 94 | 13 | 5 |
+| Rose | 3 h | 45 | 150 | 18 | 7 |
 | Pumpkin | 8 h | 70 | 250 | 26 | 9 |
 
 | Animal | Price | Level | Gift every | Gift sells |
@@ -35,13 +35,13 @@ New games start with **150 coins**. Radish seeds stay free so nobody gets stuck.
 | Bunny | free | 1 | 1 h | 14 |
 | Chicken | 150 | 2 | 30 min | 12 |
 | Cat | 300 | 4 | 2 h | 26 |
-| Cow | 600 | 6 | 3 h | 45 |
+| Cow | 450 | 5 | 3 h | 45 |
 | Sheep | 1000 | 8 | 4 h | 70 |
 
 Feeding costs 4. Extra beds cost 120, 200, 320, 480, 700 and 1000.
 
 ### Levels
-Twelve levels at 0, 20, 70, 160, 320, 600, 1100, 1900, 3000, 4500, 6500 and 9000 XP. Reaching level N pays 25 x N coins and opens a small "Level N" panel that shows the reward and pictures of what just unlocked.
+Twelve levels at 0, 20, 70, 170, 400, 850, 1700, 3000, 5000, 8000, 12000 and 17000 XP. Reaching level N pays 25 x N coins and opens a small "Level N" panel that shows the reward and pictures of what just unlocked.
 
 ### Shop
 Every decoration, outfit, shoe, hat, wallpaper and floor gets a level and a new price:
@@ -50,15 +50,15 @@ Every decoration, outfit, shoe, hat, wallpaper and floor gets a level and a new 
 | --- | --- | --- | --- |
 | Small treats | 1-2 | 15-80 | flowers, fence, hay, picture, plant, rain boots, straw hat |
 | Nice things | 3-5 | 90-300 | sofa, vanity, pond, scarecrow, cardigan set, flower crown |
-| Big things | 6-8 | 320-750 | rose arch, peach tree, strawberry dress, sailor dress |
-| Dream things | 9-12 | 900-2500 | fountain, tractor, ribbon dress, tiara, tulle gown |
+| Big things | 6-8 | 850-1400 | rose arch, peach tree, strawberry dress, sailor dress |
+| Dream things | 9-12 | 2800-5000 | fountain, tractor, ribbon dress, tiara, tulle gown |
 
 - Every level from 2 to 12 unlocks at least two things.
 - Locked things stay visible, faded, with "Level N", so there is something to look forward to.
 - Colors for clothes, the barn and the house stay free, and so do hair and glasses.
 - Anything already owned or placed stays usable, whatever its level.
 
-### Orders
+### Orders (replaced by the neighbors in Milestone 8)
 Three requests sit at the top of the Market, such as "4 tulips and 1 egg".
 - They only ask for crops she has unlocked and gifts from animals she owns.
 - They pay about 1.6 times the normal full price, plus XP.
@@ -70,7 +70,7 @@ Three requests sit at the top of the Market, such as "4 tulips and 1 egg".
 `tests/economy.test.js` simulates a relaxed player (five visits of about 10 minutes a day, watering on each visit, planting the best crop that suits the gap, no orders) and checks:
 - 60 to 200 coins earned in the first 15 minutes
 - level 2 within the first 15 minutes, level 4 to 6 after day 1, and level 12 between days 7 and 21
-- the whole catalog costs at least 14 days of late-game income
+- the whole catalog costs at least 10 days of late-game income (with cooking and neighbors, see Across all three)
 
 If the numbers miss, adjust XP thresholds and shop prices first, crop prices last, and update the tables here.
 
@@ -113,7 +113,7 @@ Falling petals near blossom trees, one or two butterflies by day, fireflies at n
 - **New games start with:** curtain waves in black, skin tone 3, large round plum glasses, both pieces of gold jewelry, the blazer in dusty blush, Mary Janes and the pink bow. The sundress and overalls are still owned.
 - **Existing saves:** everyone receives the blazer. Only a character still wearing the exact old starting look changes to the new one.
 
-## Next: a better loop
+## A better loop (done)
 
 **Problem:** plant, wait, sell, repeat. Every crop is the same choice, coins are the only goal, waiting is empty, and nothing surprises her.
 
@@ -222,6 +222,9 @@ Tulips and roses come in eight colors each. She can buy pink, yellow and sky see
 - First session: within 10 minutes she has planted, made jam with her own hands, met Poppy, earned the hair clips and seen a hint that flowers can mix.
 - Never stack panels. Level, heart and new-color panels queue up and wait for her finger and for open panels.
 - The simulated player also cooks and serves neighbors. Targets: level 12 between days 7 and 21, and the shop catalog lasts at least 10 days of late-game income. Tune shop prices and XP first.
+- Measured: level 12 after 11 days, 265 coins in the first 15 minutes (192 from the farm), about 6,000 coins a day late on (6,600 with rare colors), and a shop worth 66,400, which is 10 to 11 days.
+- Seeds for a new color cost its sale price less a profit that grows with the square root of the price multiple, so a rainbow tulip costs 79 and sells for 110.
+- The first strawberries of a new game start three quarters grown, and a known mix has a 30 percent chance of one extra flower.
 
 ## Later
 - Love letters or notes in the mailbox

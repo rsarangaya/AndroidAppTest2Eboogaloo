@@ -9,13 +9,15 @@
     hair: { name: 'Hair', color: 'hairColor', colors: HAIR, items: { curtain: 'Curtain waves', long: 'Long', bob: 'Bob', wavy: 'Wavy', twin: 'Pigtails', buns: 'Space buns', pony: 'Ponytail', braids: 'Braids' } },
     glasses: { name: 'Glasses', color: 'glassesColor', colors: ['#5A4650', '#E98BA4', '#D9A85C', '#B79AD8', '#FFFFFF', '#6E3A5E'], items: { none: 'None', round: 'Round', square: 'Square', cat: 'Cat-eye', heart: 'Hearts' } },
     jewelry: { name: 'Jewelry', color: 'jewelryColor', colors: METAL, items: { none: 'None', nose: 'Nose ring', necklace: 'Necklace', both: 'Both' } },
-    outfit: { name: 'Outfits', color: 'outfitColor', colors: DYE, items: { blazer: 'Blush blazer', sundress: 'Sundress', overalls: 'Overalls', pajama: 'Heart pajamas', cardigan: 'Cardigan set', berry: 'Strawberry dress', sailor: 'Sailor dress', coquette: 'Ribbon dress', gown: 'Tulle gown' } },
+    outfit: { name: 'Outfits', color: 'outfitColor', colors: DYE, items: { blazer: 'Blush blazer', sundress: 'Sundress', overalls: 'Overalls', pajama: 'Heart pajamas', cardigan: 'Cardigan set', berry: 'Strawberry dress', sailor: 'Sailor dress', coquette: 'Ribbon dress', gown: 'Tulle gown', florist: 'Florist dress', sweater: 'Bear sweater', rosegown: 'Rose gown' } },
     shoes: { name: 'Shoes', color: 'shoesColor', colors: DYE, items: { mary: 'Mary Janes', boots: 'Rain boots', bunny: 'Bunny slippers', ballet: 'Ballet flats' } },
-    hat: { name: 'Hats & bows', color: 'hatColor', colors: DYE, items: { none: 'None', bow: 'Big bow', straw: 'Straw hat', beret: 'Beret', crown: 'Flower crown', ears: 'Bunny ears', tiara: 'Tiara' } },
+    hat: { name: 'Hats & bows', color: 'hatColor', colors: DYE, items: { none: 'None', bow: 'Big bow', straw: 'Straw hat', beret: 'Beret', crown: 'Flower crown', ears: 'Bunny ears', tiara: 'Tiara', clips: 'Daisy clips', fox: 'Fox ears', bear: 'Bear ears' } },
     skin: { name: 'Skin', color: 'skin', colors: SKIN, items: {} },
   };
-  // each item becomes [name, price, level]; hair, glasses and jewelry are always free
-  for (const [tab, c] of Object.entries(CLOSET)) for (const id in c.items) { const s = (Game.SHOP[tab] || {})[id]; c.items[id] = [c.items[id], s ? s.price : 0, s ? s.level : 1]; }
+  // presents can't be bought; the closet says where each comes from
+  const GIFTS = { florist: 'From Poppy', sweater: 'From Waffles', rosegown: 'Grow all 8 roses', clips: 'From Poppy', fox: 'From Poppy', bear: 'From Waffles' };
+  // each item becomes [name, price, level, where a present comes from]; hair, glasses and jewelry are always free
+  for (const [tab, c] of Object.entries(CLOSET)) for (const id in c.items) { const s = (Game.SHOP[tab] || {})[id]; c.items[id] = [c.items[id], s ? s.price : 0, s ? s.level : 1, GIFTS[id]]; }
 
   const dome = 'M-45,-138 C-52,-196 52,-196 45,-138';
   /* ---------- curtain waves ---------- */
@@ -113,6 +115,13 @@
       over: bodice(c, d) + L('M-6,-96 L6,-90 M6,-96 L-6,-90 M-6,-90 L6,-84 M6,-90 L-6,-84', '#FFFFFF', 1.6) + bow(0, -78, .85, l, d) + bow(-24, -50, .45, l, d) + bow(24, -50, .45, l, d) }),
     gown: (c, d, l) => ({ under: P('M-15,-80 H15 C26,-52 46,-24 50,-4 Q0,8 -50,-4 C-46,-24 -26,-52 -15,-80Z', c, `stroke="${d}" stroke-width="1.2"`) + P('M-15,-80 H15 C20,-56 36,-34 40,-20 Q20,-10 0,-20 Q-20,-10 -40,-20 C-36,-34 -20,-56 -15,-80Z', l, 'opacity=".75"'), sleeve: k => E(k * 19, -97, 9, 6, l),
       over: bodice(c, d) + [[-20, -34], [-6, -46], [12, -36], [26, -22], [-32, -16], [4, -14], [16, -56], [-14, -58]].map((p, i) => i % 2 ? C(p[0], p[1], 1.8, '#FFFFFF') : P(`M${p[0]},${p[1] - 5} l1.300,3.700 3.700,1.300 -3.700,1.300 -1.300,3.700 -1.300,-3.700 -3.700,-1.300 3.700,-1.300Z`, '#FFF1C4')).join('') + heart(0, -88, 4.5, '#FFF1C4') }),
+    florist: (c, d, l) => ({ under: scallop(-31, 31, -41, 11, '#FFFFFF') + skirt(33, -44, c, d), sleeve: k => E(k * 20, -94, 10.5, 9, '#FFFAF4', 'stroke="#EBD9C8" stroke-width="1.2"'),
+      over: bodice('#FFFAF4', '#EBD9C8') + P('M-10,-92 H10 L11,-78 H18 L23,-49 Q0,-41 -23,-49 L-18,-78 H-11Z', '#A9D3A0', 'stroke="#7FB58A" stroke-width="1.3" stroke-linejoin="round"') + L('M-10,-92 L-13,-102 M10,-92 L13,-102', '#7FB58A', 2.6) + R(-12, -66, 24, 13, 4, '#C3E3B6', 'stroke="#7FB58A" stroke-width="1"') + flower(-6, -68, 3.4, '#FFFFFF') + flower(2, -70, 3.8, c) + flower(9, -67, 3, '#FFE08A') + bow(0, -79, .55, c, d) }),
+    sweater: (c, d, l) => ({ under: skirt(27, -50, l, d), sleeve: k => L(`M${k * 17},-95 L${k * 27},-70`, c, 14) + L(`M${k * 24},-77 L${k * 27.500},-69`, l, 14),
+      over: P('M-19,-103 Q0,-96 19,-103 L23,-64 Q0,-58 -23,-64Z', c, `stroke="${d}" stroke-width="1.2"`) + L('M-22,-65 Q0,-58 22,-65', l, 5) + L('M-9,-102 Q0,-94 9,-102', l, 4) + C(-7, -87, 4, '#C99A6B') + C(7, -87, 4, '#C99A6B') + C(0, -80, 9, '#C99A6B') + E(0, -77, 4.4, 3.4, '#F6E3CB') + C(-3.4, -82, 1.1, '#5A4048') + C(3.4, -82, 1.1, '#5A4048') + C(0, -78.500, 1.2, '#5A4048') }),
+    rosegown: (c, d, l) => ({ under: P('M-15,-80 H15 C26,-52 44,-24 48,-5 Q0,8 -48,-5 C-44,-24 -26,-52 -15,-80Z', c, `stroke="${d}" stroke-width="1.2"`) + [[-40, -8, 7], [-24, -4, 8], [-6, -2, 7], [12, -2, 8], [30, -5, 7], [44, -10, 6], [-30, -20, 5], [34, -22, 5]].map(([x, y, r], i) => C(x - r, y + 1, r * .6, '#9CCB9A') + T(`translate(${x},${y})`, Art.head('rose', ['pink', 'berry', 'peach'][i % 3], r))).join(''),
+      sleeve: k => T(`translate(${k * 20},-96)`, Art.head('rose', 'pink', 8)),
+      over: bodice(c, d) + [-12, 0, 12].map((x, i) => T(`translate(${x},-80)`, Art.head('rose', i === 1 ? 'berry' : 'pink', i === 1 ? 6 : 5))).join('') }),
   };
   // one shoe, standing under the leg at x
   const SHOES = {
@@ -127,6 +136,9 @@
     straw: (c, d) => E(0, -163, 62, 14, '#F3DCB4', 'stroke="#DFC08C" stroke-width="1.4"') + P('M-35,-166 C-34,-204 34,-204 35,-166 Q0,-156 -35,-166Z', '#F8E6C6') + P('M-35,-174 Q0,-163 35,-174 V-165 Q0,-154 -35,-165Z', c) + flower(24, -168, 5, '#FFFFFF') + flower(34, -164, 3.6, d),
     crown: (c, d) => L('M-39,-160 Q0,-182 39,-160', '#9CCB9A', 5) + [-36, -24, -12, 0, 12, 24, 36].map((x, i) => flower(x, -160 - Math.cos(x / 27) * 12 + (Math.abs(x) > 30 ? 2 : 0), i % 2 ? 4.6 : 5.8, i % 2 ? '#FFFFFF' : c)).join(''),
     beret: (c, d) => P('M-42,-164 C-54,-190 -8,-206 24,-196 C50,-190 50,-172 38,-164 C16,-172 -18,-172 -42,-164Z', c, `stroke="${d}" stroke-width="1.4"`) + L('M2,-199 q2,-6 5,-7', d, 3.4),
+    clips: (c, d) => [[-36, -154, 8, c], [-27, -167, 6, '#FFFFFF']].map(([x, y, r, f]) => L(`M${x - 6},${y + 7} L${x + 9},${y - 4}`, d, 2.4) + flower(x, y, r * .72, '#FFFFFF', '#FFD36E')).join('') + flower(36, -154, 4.6, '#FFFFFF', '#FFD36E'),
+    fox: () => L('M-40,-158 C-34,-188 34,-188 40,-158', '#E8945F', 4) + [-1, 1].map(k => T(`scale(${k},1)`, P('M14,-178 Q22,-212 34,-214 Q46,-196 42,-166 Q28,-176 14,-178Z', '#F7A873', 'stroke="#D9804F" stroke-width="1.3" stroke-linejoin="round"') + P('M22,-181 Q27,-200 33,-202 Q39,-190 37,-175Z', '#FFF2E2') + P('M27,-207 Q31,-214 34,-214 Q37,-210 39,-204 Q33,-202 27,-207Z', '#7A4A45'))).join(''),
+    bear: () => L('M-40,-158 C-34,-188 34,-188 40,-158', '#B98660', 4) + [-32, 32].map(x => C(x, -182, 14, '#C99A6B', 'stroke="#A97A52" stroke-width="1.3"') + C(x, -181, 7, '#F6D3C0')).join(''),
     ears: (c, d) => L('M-40,-158 C-34,-188 34,-188 40,-158', '#FFFFFF', 5) + L('M-40,-158 C-34,-188 34,-188 40,-158', c, 2),
     tiara: (c, d) => P('M-26,-176 L-24,-190 L-13,-182 L0,-202 L13,-182 L24,-190 L26,-176 Q0,-184 -26,-176Z', '#FBE2A4', 'stroke="#E4BC68" stroke-width="1.4" stroke-linejoin="round"') + heart(0, -188, 4.6, c) + C(-24, -191, 2.6, c) + C(24, -191, 2.6, c),
   };

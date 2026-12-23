@@ -19,25 +19,44 @@
   const tulip = (x, y, h, a, f, c) => T(`translate(${x},${y}) rotate(${a})`, L(`M0,0 L0,${-h}`, c(GD), 3) + T(`translate(0,${-h})`, P('M-9,-15 C-12,-2 -7,3 0,3 C7,3 12,-2 9,-15 L4,-9 L0,-17 L-4,-9Z', c(f)) + P('M-4,-9 L0,-17 L4,-9 C5,-3 3,2 0,3 C-3,2 -5,-3 -4,-9Z', c(mix(f, '#FFFFFF', .35)))));
   const roseHead = (x, y, r, f, c) => C(x, y, r, c(f)) + [0, 90, 180, 270].map(a => C(x + Math.cos(a / 57.3) * r * .55, y + Math.sin(a / 57.3) * r * .55, r * .62, c(mix(f, '#FFFFFF', a % 180 ? .22 : .1)))).join('') + L(`M${x - r * .35},${y} a${r * .35},${r * .35} 0 1 1 ${r * .4},${r * .35} a${r * .2},${r * .2} 0 0 1 -${r * .15},-${r * .35}`, c(mix(f, '#B04A6A', .35)), 1.5);
 
+  // the head colors of a flower: [deep, main, light]; rainbow has one of each
+  const PETALS = {
+    pink: ['#F584A6', '#F9A3BC', '#FBC4D4'], yellow: ['#F5BE3F', '#FFD66B', '#FFE9A6'], sky: ['#6FAFE4', '#9FCBEF', '#CDE5F8'],
+    peach: ['#F99468', '#FFB48E', '#FFD6BF'], lilac: ['#A87FDB', '#C3A1EA', '#E0CDF6'], mint: ['#6FC9A4', '#9FDDBE', '#D2F1E2'],
+    berry: ['#9E2F66', '#C9548A', '#E690B6'],
+  };
+  const RAINBOW = ['pink', 'peach', 'yellow', 'mint', 'sky', 'lilac'];
+  const petal3 = (color, k = 0) => PETALS[color === 'rainbow' ? RAINBOW[((k % 6) + 6) % 6] : color] || PETALS.pink;
+  // one open flower head, centered; used by bouquets, the album and the panels
+  function head(kind, color, r = 14, k = 0, c = h => h) {
+    if (color === 'rainbow') {
+      if (kind === 'tulip') return T(`scale(${r / 11})`, P('M-10,-8 C-13,6 -8,11 0,11 C8,11 13,6 10,-8 L5,-2 L0,-11 L-5,-2Z', c('#FFB48E')) + P('M-10,-8 C-13,6 -8,11 0,11 L-3,0Z', c('#F9A3BC')) + P('M10,-8 C13,6 8,11 0,11 L3,0Z', c('#C3A1EA')) + P('M-5,-2 L0,-11 L5,-2 C6,4 3,10 0,11 C-3,10 -6,4 -5,-2Z', c('#FFD66B')) + P('M-3,3 L0,-4 L3,3 C3,7 1,10 0,11 C-1,10 -3,7 -3,3Z', c('#9FDDBE')));
+      return RAINBOW.map((n, i) => { const a = i * Math.PI / 3; return C(Math.cos(a) * r * .5, Math.sin(a) * r * .5, r * .62, c(PETALS[n][1])); }).join('') + C(0, 0, r * .55, c('#FFF3F8')) + L(`M${-r * .3},0 a${r * .3},${r * .3} 0 1 1 ${r * .35},${r * .3}`, c('#D98BB0'), 1.5);
+    }
+    const [d, m, l] = petal3(color, k);
+    if (kind === 'tulip') return T(`scale(${r / 11})`, P('M-10,-8 C-13,6 -8,11 0,11 C8,11 13,6 10,-8 L5,-2 L0,-11 L-5,-2Z', c(m)) + P('M-5,-2 L0,-11 L5,-2 C6,4 3,10 0,11 C-3,10 -6,4 -5,-2Z', c(l)) + L('M-7,-1 Q-6,6 -2,8', c(d), 1.2));
+    return roseHead(0, 0, r, m, c);
+  }
   const ripe = {
     radish: c => leaf(0, -13, 34, -32, c(GR)) + leaf(0, -13, 34, 32, c(GR)) + leaf(0, -12, 40, 0, c(GL)) + P('M-14,-8 C-14,-20 14,-20 14,-8 C14,-1 8,3 0,3 C-8,3 -14,-1 -14,-8Z', c('#F491B0')) + E(-5, -12, 4, 2.4, '#FFFFFF', 'opacity=".55"'),
     strawberry: c => [-58, 58, -28, 28].map((a, i) => leaf(0, 0, 34, a, c(i < 2 ? GD : GR), .5)).join('') + leaf(0, 0, 40, 0, c(GL), .5) + flower(11, -34, 3.6, c('#FFFFFF')) + strawb(-15, -18, .85, c) + strawb(15, -15, .85, c) + strawb(0, -11, 1, c),
-    tulip: c => leaf(-2, 0, 32, -38, c(GR), .24) + leaf(2, 0, 32, 38, c(GR), .24) + tulip(-3, 0, 30, -22, '#FFC9A9', c) + tulip(3, 0, 30, 22, '#D9B8EC', c) + tulip(0, 0, 38, 0, '#F9A3BC', c),
+    tulip: (c, color = 'pink') => leaf(-2, 0, 32, -38, c(GR), .24) + leaf(2, 0, 32, 38, c(GR), .24) + [[-3, 30, -22, 1], [3, 30, 22, 3], [0, 38, 0, 0]].map(([x, h, a, k]) => { const p = petal3(color, k); return tulip(x, 0, h, a, color === 'rainbow' || k === 0 ? p[1] : k === 1 ? p[2] : p[0], c); }).join(''),
     carrot: c => [-34, -17, 0, 17, 34].map(a => T(`translate(0,-10) rotate(${a})`, L('M0,0 L0,-32', c(GD), 2.2) + [-10, -17, -24, -31].map(y => E(-4, y, 4.6, 3, c(GR)) + E(4, y, 4.6, 3, c(GL))).join(''))).join('') + P('M-12,-7 C-12,-17 12,-17 12,-7 C12,-1 8,3 0,3 C-8,3 -12,-1 -12,-7Z', c('#FFB98A')) + L('M-7,-7 h5 M2,-3 h5', c('#EE9C6C'), 1.6),
     blueberry: c => C(-13, -16, 14, c(GD)) + C(13, -16, 14, c(GD)) + C(0, -28, 17, c(GR)) + C(0, -12, 14, c(GR)) + [[-15, -20], [-6, -12], [6, -23], [16, -15], [-4, -34], [9, -38], [4, -8], [-14, -9]].map(p => C(p[0], p[1], 5.2, c('#9FB2EA')) + C(p[0] - 1.4, p[1] - 1.6, 1.5, '#FFFFFF', 'opacity=".8"')).join(''),
     lavender: c => [-30, -15, 0, 15, 30].map((a, i) => T(`rotate(${a})`, L(`M0,0 L0,-28`, c(GD), 2.2) + [0, 1, 2, 3, 4].map(k => E(-3, -26 - k * 5, 4.2 - k * .5, 3.2, c('#C3A6E6')) + E(3, -28 - k * 5, 4.2 - k * .5, 3.2, c('#D6C0F0'))).join(''))).join('') + leaf(0, 0, 18, -58, c(GR), .24) + leaf(0, 0, 18, 58, c(GR), .24) + bow(0, -11, .5, c('#F9B4C6'), c('#EE93AD')),
-    rose: c => [-50, 50, -24, 24].map((a, i) => leaf(0, 0, 32, a, c(i % 2 ? GR : GD), .46)).join('') + L('M0,0 L-13,-26 M0,0 L13,-28 M0,0 L0,-40', c(GD), 2.6) + roseHead(-14, -27, 10, '#FBC4B4', c) + roseHead(14, -29, 10, '#F9A8C0', c) + roseHead(0, -43, 11, '#F58FAE', c),
+    rose: (c, color = 'pink') => [-50, 50, -24, 24].map((a, i) => leaf(0, 0, 32, a, c(i % 2 ? GR : GD), .46)).join('') + L('M0,0 L-13,-26 M0,0 L13,-28 M0,0 L0,-40', c(GD), 2.6) + [[-14, -27, 10, 1, 2], [14, -29, 10, 3, 1], [0, -43, 11, 5, 0]].map(([x, y, r, k, t]) => color === 'rainbow' ? T(`translate(${x},${y})`, head('rose', color, r, k, c)) : roseHead(x, y, r, petal3(color)[t === 0 ? 0 : t === 2 ? 2 : 1], c)).join(''),
     pumpkin: c => leaf(-14, -4, 28, -62, c(GR), .5) + leaf(14, -4, 28, 62, c(GR), .5) + E(-14, -16, 13, 17, c('#F9B79C')) + E(14, -16, 13, 17, c('#F9B79C')) + E(-7, -17, 12, 19, c('#FCC7AE')) + E(7, -17, 12, 19, c('#FCC7AE')) + E(0, -17, 9, 19, c('#FFD8C4')) + P('M-3,-34 C-3,-42 2,-46 7,-45 L6,-40 C3,-40 3,-37 3,-34Z', c(GD)) + L('M4,-36 C14,-46 22,-36 16,-32', c(GD), 1.8),
   };
   // health 0..100 fades the colours towards straw and makes the plant droop
-  function crop(id, stage, health = 100) {
+  function crop(cropId, stage, health = 100) {
+    const [id, color = 'pink'] = cropId.split('.');
     const sad = Math.min(1, Math.max(0, (90 - health) / 70));
     const c = h => sad ? mix(h, '#BFA27C', sad * .52) : h;
     let s;
     if (stage === 0) s = L('M0,2 L0,-11', c(GD), 3) + leaf(0, -9, 17, -52, c(GR), .5) + leaf(0, -9, 17, 52, c(GL), .5);
     else if (stage === 1) s = L('M0,2 L0,-20', c(GD), 2.8) + leaf(0, -5, 24, -62, c(GR), .46) + leaf(0, -5, 24, 62, c(GR), .46) + leaf(0, -16, 21, -32, c(GL), .46) + leaf(0, -16, 21, 32, c(GL), .46);
-    else if (stage === 2) s = [-66, 66, -34, 34].map((a, i) => leaf(0, 0, 32, a, c(i < 2 ? GD : GR), .42)).join('') + leaf(0, -2, 38, 0, c(GL), .42) + [[-13, -23], [13, -23], [0, -38]].map(p => C(p[0], p[1], 4.6, c(BUD[id]))).join('');
-    else s = ripe[id](c);
+    else if (stage === 2) s = [-66, 66, -34, 34].map((a, i) => leaf(0, 0, 32, a, c(i < 2 ? GD : GR), .42)).join('') + leaf(0, -2, 38, 0, c(GL), .42) + [[-13, -23], [13, -23], [0, -38]].map(p => C(p[0], p[1], 4.6, c(color === 'pink' ? BUD[id] : petal3(color, p[0])[1]))).join('');
+    else s = ripe[id](c, color);
     return sad ? T(`rotate(${sad * 13}) skewX(${sad * -12}) scale(${1 - sad * .04},${1 - sad * .24})`, s) : s;
   }
   const BUD = { radish: '#FFFFFF', strawberry: '#FFFFFF', tulip: '#F9A3BC', carrot: '#FFE3C2', blueberry: '#D5DDF8', lavender: '#D6C0F0', rose: '#F9A8C0', pumpkin: '#FFDF9E' };
@@ -109,6 +128,26 @@
     arch: { name: 'Rose arch', in: 'yard', w: 100, h: 126, art: () => L('M-38,0 V-74 C-38,-126 38,-126 38,-74 V0 M-28,0 V-72 C-28,-110 28,-110 28,-72 V0', '#FFFDF9', 4) + L('M-38,-20 h10 M-38,-40 h10 M-38,-60 h10 M28,-20 h10 M28,-40 h10 M28,-60 h10', '#FFFDF9', 3) + Array.from({ length: 13 }, (_, i) => { const t = i / 12, a = Math.PI * (1 + t); const x = i < 3 ? -33 : i > 9 ? 33 : Math.cos(Math.PI + (i - 2) / 8 * Math.PI) * 33, y = i < 3 ? -18 - i * 24 : i > 9 ? -18 - (12 - i) * 24 : -76 - Math.sin((i - 2) / 8 * Math.PI) * 32; return C(x + 5, y + 4, 7, GR) + C(x - 5, y - 2, 6, GD) + roseHead(x, y, 7, [PK, '#FBC4B4', '#F58FAE'][i % 3], h => h); }).join('') },
     stones: { name: 'Stepping stones', in: 'yard', layer: 'rug', w: 80, h: 26, art: () => E(-26, -9, 14, 6, '#F1E4D6', st('#E0CEBC')) + E(2, -15, 13, 5.5, '#F1E4D6', st('#E0CEBC')) + E(27, -8, 14, 6, '#F1E4D6', st('#E0CEBC')) + heart(-26, -9, 3, PK) + heart(27, -8, 3, PK) },
   };
+
+  /* ---------- presents: from the neighbors and the flower album, never for sale ---------- */
+  const flowerHeads = (list, kind, color, r) => list.map(([x, y], k) => T(`translate(${x},${y})`, head(kind, color, r, k))).join('');
+  const photo = who => { const F = window.Friends, V = window.Avatar; return R(-34, -66, 68, 66, 8, WO, st(WOD)) + R(-28, -60, 56, 54, 5, '#FDE7EC') + E(0, -10, 28, 5, '#CBE6C0') +
+    T('translate(-12,-9) scale(.25)', V ? V.draw(window.Art.look || {}) : '') + T('translate(13,-9) scale(.26)', F ? F.draw(who, 'excited') : '') + heart(0, -52, 4.5, '#F08BA5') + bow(0, -66, .7, PK, PD); };
+  const GIFT_ITEMS = {
+    cart: { name: 'Flower cart', gift: 'From Poppy', in: 'yard farm', w: 100, h: 104, art: () => shadow(46, 6) + L('M-34,-40 V-86 M34,-40 V-86', WOD, 3.4) + P('M-46,-84 L-36,-102 H36 L46,-84Z', '#FFFDF9', st(PD)) + [-27, -9, 9, 27].map((x, i) => i % 2 ? '' : P(`M${x - 9},-84 L${x - 6},-102 H${x + 6} L${x + 9},-84Z`, PK)).join('') + L(scal(-46, 46, -84, 7), PD, 2) +
+      [[-28, -48], [-9, -52], [10, -48], [28, -52]].map(([x, y], i) => L(`M${x},-36 L${x},${y}`, GD, 3) + T(`translate(${x},${y - 7})`, head(i % 2 ? 'rose' : 'tulip', ['pink', 'yellow', 'lilac', 'peach'][i], 9))).join('') +
+      R(-44, -42, 88, 26, 6, '#B9DDAE', st('#8DBF92')) + heart(0, -29, 7, '#FFFDF9') + L('M44,-36 L58,-44', WOD, 4) + [-28, 28].map(x => C(x, -12, 12, '#FFF6EA', st(WOD)) + L(`M${x - 9},-12 H${x + 9} M${x},-21 V-3`, WOD, 2) + C(x, -12, 3, PD)).join('') },
+    butterflies: { name: 'Butterfly garden', gift: 'From Poppy', in: 'yard farm', w: 110, h: 90, art: () => E(0, -4, 52, 9, '#A9D3A0') + [[-40, 24, PK], [-24, 36, '#D9C3F0'], [-6, 28, '#FFFFFF'], [12, 40, '#FFD0B5'], [28, 26, PK], [42, 34, '#FFE08A']].map(p => L(`M${p[0]},-4 V${-p[1]}`, GD, 2.4) + leaf(p[0], -8, 12, 50, GR, .45) + flower(p[0], -p[1] - 4, 5.4, p[2])).join('') +
+      [[-30, -62, '#F9A3BC', 0], [8, -76, '#BC9BE6', 4], [34, -58, '#FFD36E', 8]].map(([x, y, f, d]) => `<g transform="translate(${x},${y})"><g class="flit" style="animation-delay:${-d}s"><g class="wings">${[[-5, -2, 5.5, 6.5], [5, -2, 5.5, 6.5], [-4, 4.5, 4, 4], [4, 4.5, 4, 4]].map(q => E(...q, f, 'stroke="#FFFFFF" stroke-width="1.4"')).join('')}</g>${L('M0,-5 V6', '#8A5F66', 1.6)}</g></g>`).join('') },
+    honeypot: { name: 'Honey pot', gift: 'From Waffles', in: 'room', w: 58, h: 64, art: () => shadow(24, 4) + P('M-20,-44 C-34,-34 -30,0 -14,0 H14 C30,0 34,-34 20,-44Z', '#F6C667', st('#DDA548')) + R(-22, -52, 44, 10, 5, '#FFD98F', st('#DDA548')) + P('M-18,-43 H18 V-37 Q14,-28 11,-37 Q6,-22 2,-37 Q-6,-30 -9,-38 Q-14,-32 -18,-38Z', '#E9A83E') + R(-14, -26, 28, 16, 5, '#FFF6EA') + heart(0, -18, 5, '#F08BA5') + L('M8,-50 L20,-64', WOD, 3.4) + E(21, -65, 4, 6, WO, st(WOD)) },
+    photoPoppy: { name: 'Picture with Poppy', gift: 'From Poppy', in: 'room', layer: 'wall', w: 70, h: 76, art: () => photo('poppy') },
+    photoWaffles: { name: 'Picture with Waffles', gift: 'From Waffles', in: 'room', layer: 'wall', w: 70, h: 76, art: () => photo('waffles') },
+    crownarch: { name: 'Flower crown arch', gift: 'Grow all 8 tulips', in: 'yard farm', w: 112, h: 136, art: () => shadow(46, 6) + L('M-40,0 V-78 C-40,-138 40,-138 40,-78 V0', '#FFFDF9', 6) + L('M-40,0 V-78 C-40,-138 40,-138 40,-78 V0', '#C9E6BA', 2) +
+      [[-40, -16], [-41, -40], [-40, -64], [-37, -88], [-28, -107], [-15, -119], [0, -123], [15, -119], [28, -107], [37, -88], [40, -64], [41, -40], [40, -16]].map(([x, y], i) => C(x, y, 8, GR) + T(`translate(${x},${y - 2})`, head('tulip', ['pink', 'yellow', 'sky', 'peach', 'lilac', 'mint', 'berry', 'rainbow'][i % 8], 8, i))).join('') + bow(0, -104, 1, PK, PD) },
+  };
+  // a new flower color comes with a vase of it
+  for (const kind of Game.FLOWERS) for (const [color, c] of Object.entries(Game.COLORS)) if (!Game.SEED_COLORS.includes(color))
+    GIFT_ITEMS[`vase.${kind}.${color}`] = { name: `${c.name} ${kind}s`, gift: 'New color', in: 'room', w: 48, h: 78, art: () => shadow(16, 3) + [[-12, -56, -16], [12, -54, 16], [0, -66, 0]].map(([x, y, a], k) => L(`M0,-20 L${x},${y}`, GD, 2.6) + T(`translate(${x},${y}) rotate(${a})`, head(kind, color, 10, k * 2))).join('') + leaf(-4, -24, 22, -52, GR, .3) + leaf(4, -24, 22, 52, GR, .3) + P('M-9,-34 H9 L8,-28 C20,-18 18,0 8,0 H-8 C-18,0 -20,-18 -8,-28Z', '#D6EEF6', st('#A9CFE0')) + bow(0, -27, .45, PK, PD) };
 
   /* ---------- wallpapers, floors, house paint ---------- */
   const pat = (id, w, h, s, t = '') => `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="${t}">${s}</pattern>`;
@@ -199,6 +238,7 @@
   ['flowers', 'lamppost', 'stones', 'mushroom', 'cherry'].forEach(id => { ITEMS[id].in = 'yard farm'; });
 
   for (const [table, list] of [[Game.SHOP.item, ITEMS], [Game.SHOP.wall, WALLS], [Game.SHOP.floor, FLOORS]]) for (const id in list) Object.assign(list[id], table[id]);
+  Object.assign(ITEMS, GIFT_ITEMS);
 
   /* ---------- interface icons, 24x24 ---------- */
   const I = (s) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`;
@@ -213,6 +253,8 @@
     brush: I(`<g ${s2}><path d="M14 10 20 4M9 11l4 4c-1 5-6 5-9 4 2-1 1-3 2-5 .7-1.600 1.700-2.600 3-3Z"/></g>`),
     flip: I(`<g ${s2}><path d="M12 4v16M8 8l-4 8h4ZM16 8l4 8h-4Z"/></g>`),
     box: I(`<g ${s2}><path d="M4 8h16v11H4ZM3 5h18v3H3ZM10 12h4"/></g>`),
+    cup: I(`<g ${s2}><path d="M4 10h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6ZM17 11h1.500a2.500 2.500 0 0 1 0 5H16M8 3q2 2 0 4M13 3q2 2 0 4"/></g>`),
+    book: I(`<g ${s2}><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1ZM12 6v13"/></g>`),
     close: I(`<g ${s2}><path d="M6 6l12 12M18 6 6 18"/></g>`),
     coin: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${C(12, 12, 10, '#F6C667')}${C(12, 12, 7.6, '#FFE09A')}${heart(12, 11.6, 4, '#F0B24A')}</svg>`,
     drop: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${P('M12,3 C17,10 19,13 19,16 A7,7 0 0 1 5,16 C5,13 7,10 12,3Z', '#8CC8E4')}</svg>`,
@@ -221,11 +263,12 @@
   };
   const svg = (x, y, w, h, s, cls = '') => `<svg class="${cls}" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${s}</svg>`;
   const thumb = {
-    crop: id => svg(-32, -62, 64, 68, ripe[id](h => h), 'th'),
+    crop: id => { const [kind, color] = id.split('.'); return svg(-32, -62, 64, 68, ripe[kind](h => h, color), 'th'); },
     good: id => svg(-24, -44, 48, 50, goods[id](), 'th'),
     animal: k => svg(k === 'cow' ? -36 : -34, -74, 80, 80, animals[k](), 'th'),
     item: id => { const i = ITEMS[id]; return svg(-i.w / 2 - 4, -i.h - 4, i.w + 8, i.h + 10, i.art(), 'th'); },
-    any: id => ripe[id] ? thumb.crop(id) : thumb.good(id),
+    head: (kind, color) => svg(-18, -18, 36, 36, head(kind, color, 14), 'th'),
+    any: id => ripe[id.split('.')[0]] ? thumb.crop(id) : goods[id] ? thumb.good(id) : window.Treats.thumb(id),
   };
-  window.Art = { P, C, E, R, L, T, mix, heart, flower, bow, shadow, crop, animals, goods, ITEMS, WALLS, FLOORS, PAINTS, BARNS, house, farm, ICONS, svg, thumb };
+  window.Art = { P, C, E, R, L, T, mix, heart, flower, bow, shadow, crop, leaf, head, petal3, PETALS, animals, goods, ITEMS, WALLS, FLOORS, PAINTS, BARNS, house, farm, ICONS, svg, thumb };
 })();
