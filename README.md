@@ -3,7 +3,7 @@
 A small, cozy farming game for Android. Grow plants in real time, look after animals, dress up, and decorate a cottage and garden. It works offline and has no ads or purchases.
 
 ## Play it
-Each push builds an APK: open the **Actions** tab, pick the latest run, and download **RibbonFarm**. Unzip it and open the APK on the phone. You can also open `app/src/main/assets/index.html` in a browser.
+On an Android phone, download [RibbonFarm.apk](https://github.com/rsarangaya/AndroidAppTest2Eboogaloo/releases/download/play/RibbonFarm.apk) and open it to install. The link always has the newest build. You can also open `app/src/main/assets/index.html` in a browser.
 
 See [STATUS.md](STATUS.md) for what works and [PLAN.md](PLAN.md) for what is next.
 

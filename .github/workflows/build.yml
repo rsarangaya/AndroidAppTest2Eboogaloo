@@ -1,6 +1,6 @@
 name: Build app
 on: { push: {}, workflow_dispatch: {} }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,3 +16,11 @@ jobs:
       - run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with: { name: RibbonFarm, path: app/build/outputs/apk/release/app-release.apk }
+      # One public download that always holds the newest build
+      - name: Publish download
+        if: github.ref_name == 'ccr-6bb45ee6-02j2fa' || github.ref_name == 'main'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk RibbonFarm.apk
+          gh release view play --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create play --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ribbon Farm" --notes "Download RibbonFarm.apk on an Android phone (Android 11 or newer) and open it to install. This always holds the newest version."
+          gh release upload play RibbonFarm.apk --repo "$GITHUB_REPOSITORY" --clobber
