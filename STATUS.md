@@ -15,8 +15,8 @@ What works today. What comes next is in [PLAN.md](PLAN.md).
 | 8. Neighbors | Poppy and Waffles, with wishes, six heart scenes each and presents money can't buy |
 | 9. Flower breeding | Eight colors of tulips and roses, a flower album, vases, shorter waits, less watering |
 
-## Next
-Nothing is in progress. Ideas are under "Later" in the plan.
+## In progress
+Milestone 10: the mailbox, with daily letters and a private writing desk. Later ideas are in the plan.
 
 ## Pace, from the simulated player
 Five visits a day, cooking and granting wishes: level 3 after 15 minutes, level 5 after a day, level 12 after about 11 days. Poppy's first heart comes in the first session and the last hearts around day 10. All flower colors are found by about day 11. The whole shop takes about 11 days of late-game income.
@@ -32,4 +32,3 @@ Five visits a day, cooking and granting wishes: level 3 after 15 minutes, level 
 
 ## Waiting on a decision
 - Whether the scarecrow keeps its face
-- Hidden notes or a special date

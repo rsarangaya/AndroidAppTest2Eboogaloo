@@ -226,8 +226,47 @@ Tulips and roses come in eight colors each. She can buy pink, yellow and sky see
 - Seeds for a new color cost its sale price less a profit that grows with the square root of the price multiple, so a rainbow tulip costs 79 and sells for 110.
 - The first strawberries of a new game start three quarters grown, and a known mix has a 30 percent chance of one extra flower.
 
+## Milestone 10: the mailbox
+
+**Aim:** something new and personal every day, even on a day she only opens the game for a minute.
+
+### The mailbox
+- A pink mailbox has a fixed spot on the farm by the lane, clear of the beds, the barn and the starting decor. Its flag goes up and an envelope peeks out when there is mail. The garden mailbox opens the same thing.
+- Tapping it opens the mail: unread envelopes on top, then **Kept letters**, newest first. She can heart her favorites to keep them at the top. Nothing is ever deleted by itself.
+- Opening a letter is a small moment: the envelope slides up, she taps the wax seal, it pops, the paper unfolds. Each sender has their own paper, seal and ink color. Anything inside drops out and is tapped to take.
+- Letters read like handwriting on real paper: roomy, easy to read, never tiny.
+
+### When mail comes
+- One letter each new day, starting at 5 in the morning local time, when she opens the game. The first, a welcome, comes right after the guided first session. Existing players get theirs the first time they open the update.
+- Missed days cost nothing and there are no streaks. At most two everyday letters wait at once; the rest simply come later in order.
+- Turning the clock back never repeats or skips mail.
+- Letters come in a planned order so the types alternate. When the written ones run out, reactive notes continue with no repeats close together.
+
+### Who writes
+| Writer | Letters | What they are |
+| --- | --- | --- |
+| Poppy and Waffles | 8 each | News between their heart scenes, only sent once she has seen the scene they follow |
+| Juniper, a traveling goose | 12 | Postcards with a drawn picture of a place, from a lavender coast to a town of cats. Grand, a bit lost, always hungry |
+| Her animals | 5 | One from each kind she owns, by the name she gave it. A chewed corner, a paw print, very few words |
+| Reactive notes | 12 | Short notes about what she has really done: a new flower color, a treat, an outfit, a decorated room |
+
+- **Postcards** go in a set of 12 she can also hang on the wall at home. All 12 earn Juniper's suitcase, a decor piece.
+- **Little favors:** eight of the neighbor letters ask for something small that uses the closet or decorating, such as "Could you put a lamp in your garden? I get lost" or "Wear a hat tomorrow, I want to copy it." Doing it, at any time, sends a thank-you with a present the next day. The letter shows whether it is done. Only ask for things she can get at her level.
+- **Answers:** most letters offer two or three short replies. Her pick matters a little: the writer's next letter mentions it. Neighbors also gain 5 friendship.
+- **Inside letters:** small coin gifts, crops, a rare seed color hint, or decor. Worth a smile, not enough to upset the economy.
+
+### Private letters
+Someone close to her can hide their own letters in the game. They are never part of the public code.
+
+- **The writing desk** is hidden: hold the "Settings" title for three seconds. Nothing in the game mentions it to her.
+- Fields: **From**, **Letter** (up to 800 characters, line breaks and emoji kept), **When** (the next mail, or a chosen date), and **Inside** (nothing, 100 coins, a bouquet, or a big bow for the house). A preview shows exactly what she will see.
+- Waiting letters are listed by date only, with the words covered until tapped. They can be edited or deleted before they arrive. Once delivered they are hers.
+- They arrive on their day at the first open after 5 in the morning, on top of the everyday letter, or as soon as she next plays. They ignore the two-letter limit.
+- They get the prettiest paper in the game: pink with a satin bow, a heart seal, falling petals, and a short soft tune. She can always find them under **Kept letters**, marked with a heart.
+- **Letter codes:** the desk can copy a letter as a code to send by message. She pastes it under "Got a letter code?" in the mailbox and it arrives like any other letter. This also moves letters written on another phone. Codes start with "RF1." and are checked: a bad or oversized code gives a friendly message and changes nothing. The date travels with the code, and a letter for a later date says only "Your letter is on its way."
+- Text is always shown as plain text. The app still has no internet access.
+
 ## Later
-- Love letters or notes in the mailbox
 - Things to do while waiting: fishing, butterflies, shells, with an album
 - Big projects: greenhouse, flower shop, picnic spot
 - Neighbors who visit and use her decor, and a photo mode
