@@ -40,10 +40,21 @@
   }
   const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   function pay(n) { if (S.coins < n) { play('no'); toast(`You need ${n - S.coins} more coins`); return false; } S.coins -= n; save(); hud(); return true; }
-  function gainXp(n) {
-    const a = G.levelOf(S.xp); S.xp += n; const b = G.levelOf(S.xp);
-    if (b > a) { const c = Object.values(G.CROPS).find(c => c.level === b); play('level'); toast(`Level ${b}!` + (c ? ` ${c.name} seeds unlocked` : '')); petals(innerWidth / 2, 170, 18); }
+  function gainXp(n) { if (G.gainXp(S, n)) levelled(); }
+  function levelled() { save(); hud(); soonLevel(); }
+  // The level panel waits for her finger to lift and for any open sheet to close
+  let levelT = 0;
+  function soonLevel() { clearTimeout(levelT); levelT = setTimeout(showLevel, 700); }
+  function showLevel() {
+    levelT = 0;
+    if (sheetName || edit || pressing || document.hidden || S.seen >= G.levelOf(S.xp)) return;
+    S.seen++; save(); play('level'); sheet('level', S.seen);
   }
+  const level = () => G.levelOf(S.xp);
+  const MANY = { radish: 'radishes', strawberry: 'strawberries', tulip: 'tulips', carrot: 'carrots', blueberry: 'blueberries', lavender: 'lavender', rose: 'roses', pumpkin: 'pumpkins', clover: 'lucky clovers', egg: 'eggs', shell: 'seashells', milk: 'strawberry milks', wool: 'pink wool' };
+  const nameOf = id => G.CROPS[id] ? G.CROPS[id].name : G.GIFTS[id];
+  const amount = (id, n) => `${n} ${n > 1 ? MANY[id] : nameOf(id).toLowerCase()}`;
+  const swatch = (d, n) => `<svg class="th" viewBox="0 0 80 80"><defs>${d.p('sw' + n)}</defs><rect x="1.500" y="1.500" width="77" height="77" rx="16" fill="url(#sw${n})" stroke="#DCC2A2" stroke-width="3"/></svg>`;
 
   /* ---------- top and bottom bars ---------- */
   function hud() {
@@ -56,7 +67,8 @@
   }
   function nav() {
     const n = Object.values(S.basket).reduce((t, b) => t + b.n, 0), gifts = S.animals.filter(a => G.giftReady(a, now())).length;
-    const b = (id, icon, label, act, dot) => `<button data-act="${act}" data-v="${id}" class="${(screen === id || id === 'yard' && screen === 'home') && !sheetName || sheetName === id ? 'on' : ''}">${icon}${label}${dot ? `<span class="dot">${dot}</span>` : ''}</button>`;
+    const order = S.orders.some(o => G.canDeliver(S, o));
+    const b = (id, icon, label, act, dot) => `<button data-act="${act}" data-v="${id}" class="${(screen === id || id === 'yard' && screen === 'home') && !sheetName || sheetName === id ? 'on' : ''}">${icon}${label}${dot ? `<span class="dot">${dot}</span>` : ''}${id === 'market' && order ? '<span class="dot ready" aria-label="An order is ready"></span>' : ''}</button>`;
     $('nav').hidden = !!edit;
     $('nav').innerHTML = b('farm', IC.farm, 'Farm', 'go') + b('yard', IC.house, 'House', 'go') + b('closet', IC.closet, 'Closet', 'go') + b('animals', IC.paw, 'Animals', 'sheet', gifts) + b('market', IC.basket, 'Market', 'sheet', n);
   }
@@ -198,15 +210,16 @@
   /* ---------- closet ---------- */
   const K = Avatar.CLOSET;
   const owns = (tab, id) => !K[tab].items[id][1] || S.owned.includes(id);
+  const PIC_BOX = { hair: '-72 -206 144 158', glasses: '-46 -182 92 100', hat: '-66 -232 132 144', shoes: '-32 -48 64 60', outfit: '-54 -112 108 120' };
+  const wearPic = (tab, id, look) => `<svg class="th" viewBox="${PIC_BOX[tab]}">${Avatar.draw({ ...look, hat: tab === 'hat' ? id : 'none', [tab]: id })}</svg>`;
   function drawCloset() {
     const look = tryOn || S.look, t = K[closetTab], old = document.querySelector('.panel .strip'), sx = old && old.dataset.t === closetTab ? old.scrollLeft : 0, tx = (document.querySelector('.panel .tabs') || {}).scrollLeft || 0;
-    const box = { hair: '-72 -206 144 158', glasses: '-46 -182 92 100', hat: '-66 -232 132 144', shoes: '-32 -48 64 60', outfit: '-54 -112 108 120' }[closetTab];
     const cost = tryOn && !owns(closetTab, tryOn[closetTab]) ? K[closetTab].items[tryOn[closetTab]] : null;
     $('stage').innerHTML = `<div id="closet"><div class="doll"><svg viewBox="-80 -222 160 232"><g class="idle">${Avatar.draw(look)}</g></svg></div>
-      ${cost ? `<div class="buybar"><button class="btn" data-act="buyWear">Buy ${cost[0].toLowerCase()} ${price(cost[1])}</button></div>` : ''}
+      ${cost ? `<div class="buybar">${cost[2] > level() ? `<button class="btn plain" data-act="soon" data-v="${cost[2]}">Unlocks at level ${cost[2]}</button>` : `<button class="btn" data-act="buyWear">Buy ${cost[0].toLowerCase()} ${price(cost[1])}</button>`}</div>` : ''}
       <div class="panel"><div class="tabs">${Object.entries(K).map(([id, c]) => `<button data-act="ctab" data-v="${id}" class="${id === closetTab ? 'on' : ''}">${c.name}</button>`).join('')}</div>
       <div class="dyes">${t.colors.map((c, i) => `<button data-act="dye" data-v="${i}" class="${look[t.color] === i ? 'on' : ''}" style="background:${c}" aria-label="Color ${i + 1}"></button>`).join('')}</div>
-      <div class="strip" data-t="${closetTab}">${Object.entries(t.items).map(([id, d]) => `<button class="tile ${look[closetTab] === id ? 'on' : ''}" data-act="wear" data-v="${id}"><div class="pic"><svg class="th" viewBox="${box}">${Avatar.draw({ ...look, hat: closetTab === 'hat' ? id : 'none', [closetTab]: id })}</svg></div>${d[0]}${owns(closetTab, id) ? '' : price(d[1])}</button>`).join('')}</div></div></div>`;
+      <div class="strip" data-t="${closetTab}">${Object.entries(t.items).map(([id, d]) => { const own = owns(closetTab, id), soon = !own && d[2] > level(); return `<button class="tile ${look[closetTab] === id ? 'on' : ''} ${soon ? 'locked' : ''}" data-act="wear" data-v="${id}"><div class="pic">${wearPic(closetTab, id, look)}</div>${d[0]}${own ? '' : soon ? `<small>Level ${d[2]}</small>` : price(d[1])}</button>`; }).join('')}</div></div></div>`;
     document.querySelector('.panel .strip').scrollLeft = sx; document.querySelector('.panel .tabs').scrollLeft = tx;
   }
 
@@ -219,13 +232,17 @@
     const old = document.querySelector('#tray .strip'), sx = old && +old.dataset.t === trayTab ? old.scrollLeft : 0;
     const tabs = screen === 'home' ? ['Furniture', 'Wallpaper', 'Floor'] : screen === 'farm' ? ['Farm decor', 'Barn color'] : ['Garden', 'House color'];
     const p = place(); let tiles;
-    const sw = (id, on, own, d, act, pic) => `<button class="tile ${on ? 'on' : ''}" data-act="${act}" data-v="${id}"><div class="pic">${pic}</div>${d.name}${own ? '' : price(d.price)}</button>`;
-    const swatch = (d, n) => `<svg class="th" viewBox="0 0 80 80"><defs>${d.p('sw' + n)}</defs><rect width="80" height="80" rx="16" fill="url(#sw${n})"/></svg>`;
-    if (trayTab === 0) tiles = Object.entries(A.ITEMS).filter(([, d]) => d.in.includes(screen === 'home' ? 'room' : screen)).sort((a, b) => (p.store[b[0]] || 0) - (p.store[a[0]] || 0)).map(([id, d]) => `<button class="tile" data-act="add" data-v="${id}"><div class="pic">${A.thumb.item(id)}</div>${d.name}${p.store[id] ? `<small>${p.store[id]} to place</small>` : price(d.price)}</button>`).join('');
-    else if (screen === 'farm') tiles = A.BARNS.map((d, i) => sw(i, S.field.barn === i, true, d, 'barn', A.svg(-94, -186, 204, 194, A.farm.barn(d), 'th'))).join('');
-    else if (screen === 'yard') tiles = A.PAINTS.map((d, i) => sw(i, S.yard.paint === i, true, d, 'paint', A.svg(-98, -180, 196, 190, A.house(i), 'th'))).join('');
-    else if (trayTab === 1) tiles = Object.entries(A.WALLS).map(([id, d]) => sw(id, S.room.wall === id, S.room.walls.includes(id), d, 'wall', swatch(d, id))).join('');
-    else tiles = Object.entries(A.FLOORS).map(([id, d]) => sw(id, S.room.floor === id, S.room.floors.includes(id), d, 'floor', swatch(d, id))).join('');
+    // a tile for something that costs: hers already, for sale, or waiting for a level
+    const tile = (id, act, pic, d, own, on = false, note = '') => {
+      const soon = !own && d.level > level();
+      return `<button class="tile ${on ? 'on' : ''} ${soon ? 'locked' : ''}" data-act="${soon ? 'soon' : act}" data-v="${soon ? d.level : id}"><div class="pic">${pic}</div>${d.name}${note || (own ? '' : soon ? `<small>Level ${d.level}</small>` : price(d.price))}</button>`;
+    };
+    const shop = list => Object.entries(list).sort((a, b) => a[1].level - b[1].level || a[1].price - b[1].price);
+    if (trayTab === 0) tiles = shop(A.ITEMS).filter(([, d]) => d.in.includes(screen === 'home' ? 'room' : screen)).sort((a, b) => !!p.store[b[0]] - !!p.store[a[0]]).map(([id, d]) => tile(id, 'add', A.thumb.item(id), d, !!p.store[id], false, p.store[id] ? `<small>${p.store[id]} to place</small>` : '')).join('');
+    else if (screen === 'farm') tiles = A.BARNS.map((d, i) => tile(i, 'barn', A.svg(-94, -186, 204, 194, A.farm.barn(d), 'th'), d, true, S.field.barn === i)).join('');
+    else if (screen === 'yard') tiles = A.PAINTS.map((d, i) => tile(i, 'paint', A.svg(-98, -180, 196, 190, A.house(i), 'th'), d, true, S.yard.paint === i)).join('');
+    else if (trayTab === 1) tiles = shop(A.WALLS).map(([id, d]) => tile(id, 'wall', swatch(d, id), d, S.room.walls.includes(id) || !d.price, S.room.wall === id)).join('');
+    else tiles = shop(A.FLOORS).map(([id, d]) => tile(id, 'floor', swatch(d, id), d, S.room.floors.includes(id) || !d.price, S.room.floor === id)).join('');
     $('tray').innerHTML = `<div id="selbar">${sel >= 0 ? `<button class="btn plain small" data-act="flip">${IC.flip}Flip</button><button class="btn plain small" data-act="stow">${IC.box}Put away</button>` : `<div class="pill coins">${IC.coin}${S.coins}</div>`}</div>
       <div class="top"><div class="tabs">${tabs.map((t, i) => `<button data-act="ttab" data-v="${i}" class="${i === trayTab ? 'on' : ''}">${t}</button>`).join('')}</div><button class="btn small done" data-act="done">Done</button></div><div class="strip" data-t="${trayTab}">${tiles}</div>`;
     document.querySelector('#tray .strip').scrollLeft = sx;
@@ -242,7 +259,7 @@
     if (name && name !== sheetName) flushPlants();
     const fresh = name !== sheetName; sheetName = name; sheetArg = arg; nav();
     const old = document.querySelector('.body'), sy = old && !fresh ? old.scrollTop : 0;
-    if (!name) { $('sheet').hidden = true; $('sheet').innerHTML = ''; return; }
+    if (!name) { $('sheet').hidden = true; $('sheet').innerHTML = ''; soonLevel(); return; }
     const [title, body, locked] = SHEETS[name](arg); sheetHtml = body;
     $('sheet').hidden = false;
     $('sheet').innerHTML = `<section class="card" role="dialog" aria-label="${title}" ${fresh ? '' : 'style="animation:none"'}><header><h2>${title}</h2>${locked ? '' : `<button class="x" data-act="close" aria-label="Close">${IC.close}</button>`}</header><div class="body">${body}</div></section>`;
@@ -252,7 +269,7 @@
   const bar = (label, v, c) => `<div class="stat">${label}<div class="bar ${c}"><i style="width:${v}%"></i></div></div>`;
   const SHEETS = {
     seeds() {
-      const l = G.levelOf(S.xp), empty = S.plots.slice(0, S.open).filter(p => !p).length;
+      const l = level(), empty = S.plots.slice(0, S.open).filter(p => !p).length;
       return ['Plant something', `<div class="grid">${Object.entries(G.CROPS).map(([id, c]) => c.level > l ? `<div class="tile locked"><div class="pic">${A.thumb.crop(id)}</div>${c.name}<small>Level ${c.level}</small></div>` :
         `<button class="tile ${S.lastSeed === id ? 'on' : ''}" data-act="seed" data-v="${id}"><div class="pic">${A.thumb.crop(id)}</div>${c.name}<small>${time(c.grow)}</small>${c.cost ? price(c.cost) : '<span class="price">Free</span>'}</button>`).join('')}</div>
         ${empty > 1 ? `<div class="acts"><button class="btn" data-act="seedAll">Fill ${empty} plots with ${G.CROPS[S.lastSeed].name.toLowerCase()} ${G.CROPS[S.lastSeed].cost ? price(G.CROPS[S.lastSeed].cost * empty) : ''}</button></div>` : ''}`];
@@ -266,19 +283,36 @@
     },
     plot() { const n = G.PLOT_PRICES[S.open - G.START_PLOTS]; return ['Add a garden bed?', `<p class="note">More room for more plants.</p><div class="acts"><button class="btn" data-act="buyPlot">Buy ${price(n)}</button></div>`]; },
     market() {
-      const b = Object.entries(S.basket), total = b.reduce((t, x) => t + x[1].v, 0);
-      if (!b.length) return ['Market', '<p class="note">Your basket is empty. Harvest plants or collect gifts from your animals, then sell them here.</p>'];
-      return ['Market', b.map(([id, x]) => `<div class="row"><div class="pic">${A.thumb.any(id)}</div><div class="mid"><b>${G.CROPS[id] ? G.CROPS[id].name : G.GIFTS[id]}</b><small>${x.n} in your basket</small></div><button class="btn plain small" data-act="sell" data-v="${id}">Sell ${price(x.v)}</button></div>`).join('') + `<div class="acts"><button class="btn" data-act="sellAll">Sell everything ${price(total)}</button></div>`];
+      const b = Object.entries(S.basket), total = b.reduce((t, x) => t + x[1].v, 0), t = now();
+      const orders = S.orders.map((o, i) => {
+        if (!o || !o.want) return `<div class="order wait">${o ? `New order in ${time(o.at - t)}` : 'New order soon'}</div>`;
+        const want = Object.entries(o.want), ok = G.canDeliver(S, o);
+        return `<div class="order ${ok ? 'ok' : ''}"><div class="wants">${want.map(([id, n]) => { const have = Math.min(n, S.basket[id] ? S.basket[id].n : 0); return `<div class="want ${have === n ? 'got' : ''}"><div class="pic">${A.thumb.any(id)}</div><b>${have}/${n}</b></div>`; }).join('')}<div class="reward">${price(o.pay)}<small>+${o.xp} XP</small></div></div>
+          <p>${want.map(([id, n]) => amount(id, n)).join(' and ')}</p>
+          <div class="btns"><button class="btn plain small" data-act="swap" data-v="${i}">Swap</button><button class="btn small" data-act="deliver" data-v="${i}" ${ok ? '' : 'disabled'}>Deliver</button></div></div>`;
+      }).join('');
+      const basket = b.length ? b.map(([id, x]) => `<div class="row"><div class="pic">${A.thumb.any(id)}</div><div class="mid"><b>${nameOf(id)}</b><small>${x.n} in your basket</small></div><button class="btn plain small" data-act="sell" data-v="${id}">Sell ${price(x.v)}</button></div>`).join('') + `<div class="acts"><button class="btn" data-act="sellAll">Sell everything ${price(total)}</button></div>`
+        : '<p class="note">Your basket is empty. Harvest plants or collect gifts from your animals, then sell them here.</p>';
+      return ['Market', `<h3>Orders</h3>${orders}<h3>Your basket</h3>${basket}`];
     },
     animals() {
       const t = now();
       return ['Animals', Object.entries(G.ANIMALS).map(([k, d]) => {
         const a = S.animals.find(a => a.kind === k), pic = `<div class="pic">${A.thumb.animal(k)}</div>`;
-        if (!a) return `<div class="row">${pic}<div class="mid"><b>${d.name}</b><small>Gives ${G.GIFTS[d.gift].toLowerCase()}</small></div><button class="btn small" data-act="adopt" data-v="${k}">Adopt ${price(d.price)}</button></div>`;
+        if (!a) return `<div class="row ${d.level > level() ? 'locked' : ''}" data-k="${k}">${pic}<div class="mid"><b>${d.name}</b><small>Gives ${G.GIFTS[d.gift].toLowerCase()}</small></div>${d.level > level() ? `<button class="btn plain small" data-act="soon" data-v="${d.level}">Level ${d.level}</button>` : `<button class="btn small" data-act="adopt" data-v="${k}">Adopt ${price(d.price)}</button>`}</div>`;
         const ready = G.giftReady(a, t);
-        return `<div class="row">${pic}<div class="mid"><button class="rename" data-act="sheet" data-v="nameAnimal" data-a="${k}">${esc(a.name)}</button><div class="hearts" role="img" aria-label="${a.hearts} of 5 hearts">${Array.from({ length: 5 }, (_, i) => i < a.hearts ? IC.heart : IC.heart0).join('')}</div><small>${ready ? G.GIFTS[d.gift] + ' is ready' : a.fedAt ? 'Gift in ' + time(G.giftLeft(a, t)) : 'Hungry'}</small></div>
+        return `<div class="row" data-k="${k}">${pic}<div class="mid"><button class="rename" data-act="sheet" data-v="nameAnimal" data-a="${k}">${esc(a.name)}</button><div class="hearts" role="img" aria-label="${a.hearts} of 5 hearts">${Array.from({ length: 5 }, (_, i) => i < a.hearts ? IC.heart : IC.heart0).join('')}</div><small>${ready ? G.GIFTS[d.gift] + ' is ready' : a.fedAt ? 'Gift in ' + time(G.giftLeft(a, t)) : 'Hungry'}</small></div>
           ${ready ? `<button class="btn small" data-act="gift" data-v="${k}">Collect</button>` : a.fedAt ? `<button class="btn plain small" data-act="pet" data-v="${k}">Pet</button>` : `<button class="btn small" data-act="feed" data-v="${k}">Feed ${price(G.FEED_COST)}</button>`}</div>`;
       }).join('')];
+    },
+    level(n) {
+      const KIND = { crop: 'Seeds', animal: 'Animal', item: 'Decor', wall: 'Wallpaper', floor: 'Floor', outfit: 'Outfit', shoes: 'Shoes', hat: 'Hat' };
+      const tiles = G.unlocks(n).map(({ kind, id }) => {
+        const [name, pic] = kind === 'crop' ? [G.CROPS[id].name, A.thumb.crop(id)] : kind === 'animal' ? [G.ANIMALS[id].name, A.thumb.animal(id)] : kind === 'item' ? [A.ITEMS[id].name, A.thumb.item(id)]
+          : kind === 'wall' ? [A.WALLS[id].name, swatch(A.WALLS[id], 'l' + id)] : kind === 'floor' ? [A.FLOORS[id].name, swatch(A.FLOORS[id], 'l' + id)] : [K[kind].items[id][0], wearPic(kind, id, S.look)];
+        return `<div class="tile"><div class="pic">${pic}</div>${name}<small>${KIND[kind]}</small></div>`;
+      }).join('');
+      return [`Level ${n}`, `<div class="gift-coins">${price('+' + G.LEVEL_PAY * n)}</div><p class="note">New things for you:</p><div class="unlocks">${tiles}</div><div class="acts"><button class="btn" data-act="close">Lovely</button></div>`];
     },
     nameAnimal(k) { const a = S.animals.find(a => a.kind === k); return [`Name your ${G.ANIMALS[k].name.toLowerCase()}`, `<input id="nm" maxlength="14" aria-label="Name" value="${esc(a.name)}"><div class="acts"><button class="btn" data-act="saveAnimal" data-v="${k}">Save name</button></div>`]; },
     settings() { return ['Settings', `<label for="nm">Your name</label><input id="nm" maxlength="14" value="${esc(S.name)}"><label for="fm">Farm name</label><input id="fm" maxlength="18" value="${esc(S.farm)}"><div class="acts"><button class="btn plain" data-act="sound">Sound: ${S.sound ? 'on' : 'off'}</button><button class="btn" data-act="saveNames">Save names</button></div>`]; },
@@ -316,15 +350,18 @@
     sheet(v, el) { play('tap'); sheet(v, el.dataset.a); if (v === 'nameAnimal') $('nm').select(); },
     close() { sheet(null); },
     edit() { play('tap'); sheet(null); edit = true; sel = -1; trayTab = 0; all(); },
-    done() { play('tap'); edit = null; sel = -1; all(); flush(); },
+    done() { play('tap'); edit = null; sel = -1; all(); flush(); soonLevel(); },
+    soon(n) { play('no'); toast(`Unlocks at level ${n}`); },
     seed(id) { S.lastSeed = id; if (sow(target, id)) { play('plant'); sheet(null); } },
     seedAll() { let n = 0; for (let i = 0; i < S.open; i++) if (!S.plots[i]) { if (S.coins < G.CROPS[S.lastSeed].cost && n) break; if (!sow(i, S.lastSeed)) break; n++; } if (n) { play('plant'); sheet(null); } },
     waterOne(i) { sheet(null); water(+i); },
     dig(i) { const p = S.plots[i], v = G.value(p), [x, y] = plotAt(i); S.coins += v; S.plots[i] = null; play('coin'); sheet(null); redrawPlot(i, true); rise(x, y, IC.coin + '+' + v); hud(); save(); },
     buyPlot() { if (pay(G.PLOT_PRICES[S.open - G.START_PLOTS])) { S.open++; play('coin'); sheet(null); draw(); save(); } },
+    deliver(i) { const pay = S.orders[i] && S.orders[i].pay, up = G.deliver(S, +i, now()); if (up < 0) return; play('coin'); if (up) levelled(); hud(); sheet('market'); rise(innerWidth - 110, 90, IC.coin + '+' + pay); save(); },
+    swap(i) { G.swapOrder(S, +i, now()); play('tap'); sheet('market'); save(); },
     sell(id) { S.coins += S.basket[id].v; delete S.basket[id]; play('coin'); hud(); sheet('market'); save(); },
     sellAll() { const t = Object.values(S.basket).reduce((t, x) => t + x.v, 0); S.coins += t; S.basket = {}; play('coin'); hud(); sheet(null); rise(innerWidth - 110, 70, IC.coin + '+' + t); save(); },
-    adopt(k) { if (pay(G.ANIMALS[k].price)) { S.animals.push(G.newAnimal(k)); if (G.HOMES[k]) S.field.items.push({ ...G.HOMES[k] }); play('level'); if (screen === 'farm') draw(); sheet('nameAnimal', k); save(); } },
+    adopt(k) { if (G.ANIMALS[k].level <= level() && pay(G.ANIMALS[k].price)) { S.animals.push(G.newAnimal(k)); if (G.HOMES[k]) S.field.items.push({ ...G.HOMES[k] }); play('level'); if (screen === 'farm') draw(); sheet('nameAnimal', k); save(); } },
     feed(k, el) { const a = S.animals.find(a => a.kind === k); if (pay(G.FEED_COST)) { a.fedAt = now(); play('pet'); const [x, y] = mid(el); sheet('animals'); rise(x, y, IC.heart); save(); } },
     pet(k, el) { const [x, y] = mid(el); petIt(S.animals.find(a => a.kind === k), x, y); sheet('animals'); },
     gift(k, el) { const [x, y] = mid(el); collect(S.animals.find(a => a.kind === k), x, y); sheet('animals'); },
@@ -335,7 +372,7 @@
     ctab(v) { closetTab = v; tryOn = null; play('tap'); drawCloset(); },
     wear(id) { play('tap'); if (owns(closetTab, id)) { tryOn = null; S.look[closetTab] = id; save(); } else tryOn = { ...S.look, [closetTab]: id }; drawCloset(); },
     dye(i) { play('tap'); const c = K[closetTab].color; S.look[c] = +i; if (tryOn) tryOn[c] = +i; save(); drawCloset(); },
-    buyWear() { const id = tryOn[closetTab]; if (pay(K[closetTab].items[id][1])) { S.owned.push(id); S.look = tryOn; tryOn = null; play('level'); drawCloset(); petals(innerWidth / 2, innerHeight * .35, 16); save(); } },
+    buyWear() { const id = tryOn[closetTab]; if (K[closetTab].items[id][2] <= level() && pay(K[closetTab].items[id][1])) { S.owned.push(id); S.look = tryOn; tryOn = null; play('level'); drawCloset(); petals(innerWidth / 2, innerHeight * .35, 16); save(); } },
     ttab(i) { trayTab = +i; sel = -1; tray(); draw(); },
     add(id) {
       const p = place(), d = A.ITEMS[id]; if (p.store[id]) { if (!--p.store[id]) delete p.store[id]; } else if (!pay(d.price)) return;
@@ -394,7 +431,7 @@
   /* ---------- clock ---------- */
   let pressing = false, letGo;
   addEventListener('pointerdown', () => { clearTimeout(letGo); pressing = true; }, true);
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { letGo = setTimeout(() => { pressing = false; }, 120); }, true);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { letGo = setTimeout(() => { pressing = false; soonLevel(); }, 120); }, true);
   let hour = new Date().getHours(), dots = '';
   function tick() {
     flushPlants();
@@ -403,10 +440,12 @@
       S.plots.forEach((p, i) => { if (plotKey(p) !== keys[i]) redrawPlot(i); });
       gifts();
     }
-    const d = S.animals.map(a => +G.giftReady(a, now())).join(''); if (d !== dots && !pressing) { dots = d; nav(); }
+    if (G.fillOrders(S, now())) save();
+    const d = S.animals.map(a => +G.giftReady(a, now())).join('') + S.orders.map(o => +G.canDeliver(S, o)).join(''); if (d !== dots && !pressing) { dots = d; nav(); }
     if (pressing) return; // redrawing under a finger would swallow the tap
     if (sheetName === 'plant' && !(S.plots[sheetArg] && !G.isRipe(S.plots[sheetArg]))) sheet(null);
-    else if ((sheetName === 'plant' || sheetName === 'animals') && SHEETS[sheetName](sheetArg)[1] !== sheetHtml) sheet(sheetName, sheetArg);
+    else if ((sheetName === 'plant' || sheetName === 'animals' || sheetName === 'market') && SHEETS[sheetName](sheetArg)[1] !== sheetHtml) sheet(sheetName, sheetArg);
+    else if (!levelT) showLevel();
   }
   setInterval(() => { if (!document.hidden) tick(); }, 1000);
   setInterval(() => { if (!document.hidden) { S.savedAt = now(); save(); } }, 20000);
@@ -417,6 +456,6 @@
   window.setInsets = (t, b) => { document.documentElement.style.setProperty('--sat', t + 'px'); document.documentElement.style.setProperty('--sab', b + 'px'); if (!sheetName) draw(); };
   window.goBack = () => { if (sheetName === 'welcome') return false; if (sheetName) sheet(null); else if (edit) ACT.done(); else if (screen === 'home') ACT.go('yard'); else if (screen !== 'farm') ACT.go('farm'); else return false; return true; };
 
-  flushPlants(); all();
-  if (!S.farm) sheet('welcome');
+  flushPlants(); if (G.fillOrders(S, now())) save(); all();
+  if (!S.farm) sheet('welcome'); else soonLevel();
 })();

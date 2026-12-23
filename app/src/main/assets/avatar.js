@@ -4,15 +4,16 @@
   const SKIN = ['#FFE9DC', '#FBDCC6', '#F2C9A8', '#DDA77F', '#B97F5B', '#8A5A42'];
   const HAIR = ['#3B3238', '#6B4A3E', '#A9764F', '#E9C58B', '#F4A9BE', '#C3A9E2', '#D8D2D6'];
   const DYE = ['#F9B4C6', '#F1DEC6', '#FFFAF4', '#D8C2F0', '#BFDDF0', '#C5E3C6', '#FFD0B0', '#F58CA6', '#6B5560'];
-  const free = 0;
   const CLOSET = {
-    hair: { name: 'Hair', color: 'hairColor', colors: HAIR, items: { long: ['Long', free], bob: ['Bob', free], wavy: ['Wavy', free], twin: ['Pigtails', free], buns: ['Space buns', free], pony: ['Ponytail', free], braids: ['Braids', free] } },
-    glasses: { name: 'Glasses', color: 'glassesColor', colors: ['#5A4650', '#E98BA4', '#D9A85C', '#B79AD8', '#FFFFFF'], items: { none: ['None', free], round: ['Round', free], square: ['Square', free], cat: ['Cat-eye', free], heart: ['Hearts', free] } },
-    outfit: { name: 'Outfits', color: 'outfitColor', colors: DYE, items: { sundress: ['Sundress', 0], overalls: ['Overalls', 0], cardigan: ['Cardigan set', 60], berry: ['Strawberry dress', 90], pajama: ['Heart pajamas', 70], sailor: ['Sailor dress', 110], coquette: ['Ribbon dress', 140], gown: ['Tulle gown', 260] } },
-    shoes: { name: 'Shoes', color: 'shoesColor', colors: DYE, items: { mary: ['Mary Janes', 0], boots: ['Rain boots', 40], bunny: ['Bunny slippers', 50], ballet: ['Ballet flats', 60] } },
-    hat: { name: 'Hats & bows', color: 'hatColor', colors: DYE, items: { none: ['None', 0], bow: ['Big bow', 0], straw: ['Straw hat', 50], crown: ['Flower crown', 70], beret: ['Beret', 60], ears: ['Bunny ears', 80], tiara: ['Tiara', 200] } },
+    hair: { name: 'Hair', color: 'hairColor', colors: HAIR, items: { long: 'Long', bob: 'Bob', wavy: 'Wavy', twin: 'Pigtails', buns: 'Space buns', pony: 'Ponytail', braids: 'Braids' } },
+    glasses: { name: 'Glasses', color: 'glassesColor', colors: ['#5A4650', '#E98BA4', '#D9A85C', '#B79AD8', '#FFFFFF'], items: { none: 'None', round: 'Round', square: 'Square', cat: 'Cat-eye', heart: 'Hearts' } },
+    outfit: { name: 'Outfits', color: 'outfitColor', colors: DYE, items: { sundress: 'Sundress', overalls: 'Overalls', pajama: 'Heart pajamas', cardigan: 'Cardigan set', berry: 'Strawberry dress', sailor: 'Sailor dress', coquette: 'Ribbon dress', gown: 'Tulle gown' } },
+    shoes: { name: 'Shoes', color: 'shoesColor', colors: DYE, items: { mary: 'Mary Janes', boots: 'Rain boots', bunny: 'Bunny slippers', ballet: 'Ballet flats' } },
+    hat: { name: 'Hats & bows', color: 'hatColor', colors: DYE, items: { none: 'None', bow: 'Big bow', straw: 'Straw hat', beret: 'Beret', crown: 'Flower crown', ears: 'Bunny ears', tiara: 'Tiara' } },
     skin: { name: 'Skin', color: 'skin', colors: SKIN, items: {} },
   };
+  // each item becomes [name, price, level]; hair and glasses are always free
+  for (const [tab, c] of Object.entries(CLOSET)) for (const id in c.items) { const s = (Game.SHOP[tab] || {})[id]; c.items[id] = [c.items[id], s ? s.price : 0, s ? s.level : 1]; }
 
   const dome = 'M-45,-138 C-52,-196 52,-196 45,-138';
   function hairBack(s, h, d) {

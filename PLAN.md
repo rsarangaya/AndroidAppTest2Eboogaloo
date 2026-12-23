@@ -41,7 +41,7 @@ New games start with **150 coins**. Radish seeds stay free so nobody gets stuck.
 Feeding costs 4. Extra beds cost 120, 200, 320, 480, 700 and 1000.
 
 ### Levels
-Twelve levels at 0, 20, 70, 160, 320, 560, 900, 1400, 2100, 3000, 4200 and 6000 XP. Reaching level N pays 25 x N coins and opens a small "Level N" panel that shows the reward and pictures of what just unlocked.
+Twelve levels at 0, 20, 70, 160, 320, 600, 1100, 1900, 3000, 4500, 6500 and 9000 XP. Reaching level N pays 25 x N coins and opens a small "Level N" panel that shows the reward and pictures of what just unlocked.
 
 ### Shop
 Every decoration, outfit, shoe, hat, wallpaper and floor gets a level and a new price:
