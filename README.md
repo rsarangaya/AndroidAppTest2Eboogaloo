@@ -5,6 +5,8 @@ A small, cozy farming game for Android. Grow plants in real time, look after ani
 ## Play it
 Each push builds an APK: open the **Actions** tab, pick the latest run, and download **RibbonFarm**. Unzip it and open the APK on the phone. You can also open `app/src/main/assets/index.html` in a browser.
 
+See [STATUS.md](STATUS.md) for what works and [PLAN.md](PLAN.md) for what is next.
+
 ## Where things are
 The game is in `app/src/main/assets`:
 
