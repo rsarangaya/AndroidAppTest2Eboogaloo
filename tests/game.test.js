@@ -257,7 +257,7 @@ test('one chat a day is worth 5', () => {
   assert.equal(G.chat(s, 'poppy', 'mon'), 5); assert.equal(G.chat(s, 'poppy', 'mon'), 0); assert.equal(G.chat(s, 'poppy', 'tue'), 5); assert.equal(s.friends.poppy.pts, 10);
 });
 test('hearts come at their thresholds and each reward is given once', () => {
-  assert.deepEqual(G.HEARTS, [10, 35, 75, 130, 200, 290]);
+  assert.deepEqual(G.HEARTS, [10, 40, 100, 200, 340, 520]);
   for (const who of ['poppy', 'waffles']) {
     const s = G.newGame();
     G.HEARTS.forEach((at, i) => {
@@ -266,7 +266,7 @@ test('hearts come at their thresholds and each reward is given once', () => {
     });
     s.friends[who].pts = 999; assert.equal(G.claimHeart(s, who), 0);
   }
-  const s = G.newGame(); s.friends.poppy.pts = s.friends.waffles.pts = 300;
+  const s = G.newGame(); s.friends.poppy.pts = s.friends.waffles.pts = G.HEARTS[5];
   while (G.claimHeart(s, 'poppy') || G.claimHeart(s, 'waffles'));
   assert.deepEqual(s.owned.slice(G.newGame().owned.length).sort(), ['bear', 'clips', 'florist', 'fox', 'sweater']);
   assert.deepEqual(s.yard.store, { cart: 1, butterflies: 1 }); assert.deepEqual(s.room.store, { honeypot: 1, photoPoppy: 1, photoWaffles: 1 });

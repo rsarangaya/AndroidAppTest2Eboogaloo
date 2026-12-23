@@ -11,12 +11,19 @@ What works today. What comes next is in [PLAN.md](PLAN.md).
 | 4. Progression | 150 starting coins, 12 levels with rewards, new prices, locked shop items, market orders |
 | 5. Animation | Walking, planting, watering, harvesting, animals, flying coins and crops, background life |
 | 6. New starting character | Curtain waves, brows, plum round glasses, jewelry, blush blazer |
+| 7. The café | Replaces the market: six recipes made by hand with stirring, pouring, decorating and arranging |
+| 8. Neighbors | Poppy and Waffles, with wishes, six heart scenes each and presents money can't buy |
+| 9. Flower breeding | Eight colors of tulips and roses, a flower album, vases, shorter waits, less watering |
 
-## In progress
-Milestones 7 to 9: the café, neighbors and flower breeding. They fix the main complaint so far, that the loop is only plant, wait, sell.
+## Next
+Nothing is in progress. Ideas are under "Later" in the plan.
 
 ## Pace, from the simulated player
-About 108 coins in the first 15 minutes, level 2 after 10 minutes, level 5 after a day, level 12 after about 9 days. Buying the whole shop takes about 14 days of late-game income. Orders are not simulated, so real play is somewhat faster.
+Five visits a day, cooking and granting wishes: level 3 after 15 minutes, level 5 after a day, level 12 after about 11 days. Poppy's first heart comes in the first session and the last hearts around day 10. All flower colors are found by about day 11. The whole shop takes about 11 days of late-game income.
+
+## Known weak spots
+- After the last hearts, neighbors only have wishes and greetings. More scenes, recipes or neighbors come next.
+- Cooking the same recipe plays the same way each time.
 
 ## Tested
 - Rules: `node --test 'tests/*.test.js'`, also run on every push

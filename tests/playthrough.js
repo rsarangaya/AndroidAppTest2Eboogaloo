@@ -317,7 +317,7 @@ SCENARIOS.neighbors = async t => {
   await act('wear', 'bear'); assert.match(await text('.buybar'), /Waffles/); assert.equal(await count('.buybar [data-act="buyWear"]'), 0); await shot('closet-locked');
 
   // every heart for both of them, one after the other
-  s = await st(); s.friends.poppy.pts = s.friends.waffles.pts = 295; s.friends.poppy.seen = 2; s.friends.waffles.seen = 0; await put(s);
+  s = await st(); s.friends.poppy.pts = s.friends.waffles.pts = 525; s.friends.poppy.seen = 2; s.friends.waffles.seen = 0; await put(s);
   let scenes = 0, last = '';
   for (let i = 0; i < 90; i++) {
     await run(900); const title = await sheetTitle();

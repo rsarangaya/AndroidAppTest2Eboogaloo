@@ -42,7 +42,7 @@
         ['happy', 'It was worth it. Here is how she made them.']],
       [['thoughtful', 'On hot days she made something pink. With a straw.'],
         ['happy', 'I kept thinking soup. It was not soup. That was a hard week.'],
-        ['excited', 'Strawberry shake! You helped me remember four whole things, {name}.']],
+        ['excited', 'Strawberry shake! You helped me remember three whole things, {name}.']],
       [['shy', 'I knitted you something. I started it in spring and woke up in fall.'],
         ['happy', 'It is the sweater she made me, only your size. I think. I measured a chair.'],
         ['thoughtful', 'I used to think the recipes were gone with the book. Now they are just... here.']],

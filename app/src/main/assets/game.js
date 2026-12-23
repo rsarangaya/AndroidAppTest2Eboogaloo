@@ -248,7 +248,7 @@
     poppy:   { name: 'Poppy',   loves: ['posy', 'bouquet'], likes: ['tulip', 'rose', 'lavender'] },
     waffles: { name: 'Waffles', loves: ['jam', 'cake', 'muffins', 'shake'], likes: ['strawberry', 'blueberry', 'egg', 'milk'] },
   };
-  const HEARTS = [10, 35, 75, 130, 200, 290];
+  const HEARTS = [10, 40, 100, 200, 340, 520];
   const WISH_WAIT = 8 * MIN, WISH_BONUS = 1.5, WISH_PTS = 10, LOVE_PTS = 15, CHAT_PTS = 5, GIFT_XP = 3;
   // what each heart gives, besides the scene
   const REWARDS = {

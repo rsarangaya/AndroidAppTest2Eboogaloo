@@ -121,7 +121,7 @@ Falling petals near blossom trees, one or two butterflies by day, fireflies at n
 
 At any moment she should have one thing to do now, one thing ripening soon, and one thing she is curious about.
 
-### Milestone 7: the café
+### Milestone 7: the café (done)
 
 **Navigation:** the Market tab becomes **Café**, a full screen like the farm and house: Farm, Café, House, Closet, Animals. Harvests fly to the Café icon. Orders go away; neighbors replace them.
 
@@ -165,7 +165,7 @@ She can't fail. One to three stars add 0, 15 or 30 percent to the price. Only fi
 
 Radish and pumpkin stay. Soil stays damp for 70 percent of the grow time instead of 40, so one watering nearly covers it and two always do. The cow moves to level 5 and 450 coins, so the shake is within reach.
 
-### Milestone 8: neighbors
+### Milestone 8: neighbors (done)
 
 Two to start, drawn like the farm animals but standing upright, dressed, and a bit smaller than her.
 
@@ -176,7 +176,7 @@ Two to start, drawn like the farm animals but standing upright, dressed, and a b
 
 **Reward for each request:** coins worth 1.5 times the normal price, XP, and 10 friendship, or 15 for a favorite. A chat once a day adds 5.
 
-**Hearts** come at 10, 35, 75, 130, 200 and 290 friendship. Each one plays a short scene (three to five lines, tap to continue, portrait and expression) and gives something money can't buy:
+**Hearts** come at 10, 40, 100, 200, 340 and 520 friendship. Each one plays a short scene (three to five lines, tap to continue, portrait and expression) and gives something money can't buy:
 
 | Heart | Poppy | Waffles |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Each neighbor also has at least 12 one-line greetings that react to things: time
 
 The Café icon shows a dot when a neighbor's wish can be granted or a heart scene is waiting.
 
-### Milestone 9: flower breeding
+### Milestone 9: flower breeding (done)
 
 Tulips and roses come in eight colors each. She can buy pink, yellow and sky seeds. The rest she has to discover.
 
