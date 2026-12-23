@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 
 const APP = pathToFileURL(path.join(__dirname, '../app/src/main/assets/index.html')).href;
 const Game = require('../app/src/main/assets/game.js');
+const Mail = require('../app/src/main/assets/letters.js');
 const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'ribbon-farm-shots'));
 assert(!OUT.startsWith(path.resolve(__dirname, '..')), 'screenshots go outside the repo');
 fs.mkdirSync(OUT, { recursive: true });
@@ -22,6 +23,17 @@ async function session(b, name, { width = 412, height = 920 } = {}) {
   p.on('pageerror', e => errors.push(e.stack || e.message));
   p.on('console', m => m.type() === 'error' && errors.push(m.text()));
   await p.clock.install({ time: new Date('2026-06-01T10:00:00Z') });
+  // headless Chromium now and then loses a file:// page's storage over a reload when the machine is busy, so the save is
+  // also kept in the tab's name, which it never loses. On a phone the app keeps the save, not either of these.
+  await p.addInitScript(() => {
+    const set = Storage.prototype.setItem, kept = window.name ? JSON.parse(window.name) : { put: {} };
+    Storage.prototype.setItem = function (k, v) {
+      set.call(this, k, v);
+      if (this === localStorage && k === 'farm') { kept.farm = v; window.name = JSON.stringify(kept); }
+    };
+    window.kept = kept;
+    if (kept.farm) set.call(localStorage, 'farm', kept.farm);
+  });
   await p.goto(APP); await p.evaluate(() => setInsets(36, 20));
 
   const run = ms => p.clock.runFor(ms);
@@ -41,7 +53,8 @@ async function session(b, name, { width = 412, height = 920 } = {}) {
   const sheetTitle = () => p.evaluate(() => { const h = document.querySelector('#sheet:not([hidden]) h2'); return h ? h.textContent : null; });
   const girl = () => p.evaluate(() => { const g = document.getElementById('girl'), next = g.nextElementSibling; return { cls: g.getAttribute('class'), at: g.style.transform, next: next && (next.id || next.dataset.plot || next.tagName) }; });
 
-  const plotPoint = async i => { const r = await p.locator(`[data-plot="${i}"]`).boundingBox(); return [r.x + r.width / 2, r.y + r.height * .7]; };
+  // read in one step: a bed is redrawn as its crop grows, which can happen between finding it and measuring it
+  const plotPoint = async i => { await p.locator(`[data-plot="${i}"]`).waitFor(); const r = await p.evaluate(i => document.querySelector(`[data-plot="${i}"]`).getBoundingClientRect().toJSON(), i); return [r.x + r.width / 2, r.y + r.height * .7]; };
   // the game ignores a click on a sheet for a moment after a tap on the scene, so wait it out
   const tapPlot = async i => { await p.touchscreen.tap(...await plotPoint(i)); await run(450); await p.waitForTimeout(380); };
   const act = async (a, v) => {
@@ -69,7 +82,7 @@ async function session(b, name, { width = 412, height = 920 } = {}) {
   const put = async s => {
     const key = 'put' + ++injected;
     await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
-    await p.addInitScript(([v, key]) => { if (!sessionStorage.getItem(key)) { localStorage.setItem('farm', v); sessionStorage.setItem(key, 1); } }, [JSON.stringify(s), key]);
+    await p.addInitScript(([v, key]) => { if (!window.kept.put[key]) { window.kept.put[key] = 1; localStorage.setItem('farm', v); } }, [JSON.stringify(s), key]);
     await p.reload(); await p.evaluate(() => setInsets(36, 20)); await run(600);
   };
   const time = () => p.evaluate(() => Date.now());
@@ -219,6 +232,8 @@ SCENARIOS.first = async t => {
   await t.who('waffles'); assert.equal(await sheetTitle(), 'Waffles'); await shot('22-waffles');
   await act('close'); await act('go', 'farm'); await run(900);
   assert.equal(await count('#wishes .wishtag'), 1, 'his wish shows on the farm'); await shot('23-farm-wishes');
+  // with the guide behind her, the welcome letter is in the box
+  s = await st(); assert.deepEqual(s.mail.inbox.map(l => l.key), ['welcome']); assert.equal(await count('#post .bubble'), 1); await shot('24-first-letter');
 };
 
 // the same first day on a short phone
@@ -573,10 +588,269 @@ SCENARIOS.old = async t => {
 
 };
 
+/* ---------- the mailbox ---------- */
+// helpers on top of a session
+function mail(t) {
+  const { p, run, st, count, act, tap, settle, sheetTitle, snap, shot } = t;
+  const inbox = async () => (await st()).mail.inbox;
+  // the clock jumps to a day in June and the game looks at it
+  const day = async (d, at = '10:00') => { await p.clock.setSystemTime(new Date(`2026-06-${String(d).padStart(2, '0')}T${at}:00Z`)); await run(1500); };
+  const openBox = async () => { await tap('#post'); assert.equal(await sheetTitle(), 'Your mail'); };
+  // from the list to the paper, breaking the seal if it is new
+  const open = async (id, pics, then) => {
+    await act('openMail', id);
+    if (await count('.env')) {
+      if (pics) { await p.waitForTimeout(900); await snap(pics + '-envelope'); }
+      await p.locator('[data-act="breakSeal"]').click({ force: true });
+      if (pics) { await p.waitForTimeout(850); await snap(pics + '-envelope-mid'); }
+      await run(1300); if (then) await then(); await run(200); await settle();
+    }
+    assert.equal(await count('.paper'), 1, 'the paper is out');
+    if (pics) { await p.waitForTimeout(1500); await snap(pics + '-letter'); }
+  };
+  const shut = async () => { for (let i = 0; i < 6 && await sheetTitle(); i++) { await p.evaluate(() => goBack()); await run(500); } assert.equal(await sheetTitle(), null); await run(1200); };
+  // nothing sticks out of its box or off the screen
+  const fits = async what => {
+    const bad = await p.evaluate(() => [...document.querySelectorAll('#sheet button, #sheet .paper, #sheet .paper *:not(svg *):not(.bite):not(.trim), #sheet input, #sheet textarea, #sheet select')].filter(e => { const r = e.getBoundingClientRect(), c = e.closest('.card').getBoundingClientRect(); return r.width && (r.left < c.left - 13 || r.right > c.right + 13); }).map(e => e.tagName + '.' + e.className));
+    assert.deepEqual(bad, [], 'sticks out: ' + what);
+    const tiny = await p.evaluate(() => [...document.querySelectorAll('#sheet *:not(svg):not(svg *)')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).map(e => e.textContent));
+    assert.deepEqual(tiny, [], 'tiny text: ' + what);
+  };
+  return { inbox, day, openBox, open, shut, fits };
+}
+const oldHand = (changes = {}) => { const s = settled({ xp: Game.LEVELS[5], seen: 6, coins: 400, ...changes }); s.friends.poppy.seen = s.friends.poppy.done = 1; s.friends.waffles.done = 1; return s; };
+
+SCENARIOS.letters = async t => {
+  const { p, run, st, count, text, sheetTitle, act, tap, put, shot, snap, settle } = t, m = mail(t);
+  // the guided session ends with Poppy's first heart; nothing arrives before it is over
+  const s0 = settled({ tut: true }); s0.friends.poppy.done = 1; s0.friends.poppy.pts = 15;
+  await put(s0); await run(1500);
+  assert.equal(await sheetTitle(), 'Poppy, heart 1'); assert.deepEqual(await m.inbox(), []);
+  while (await sheetTitle() === 'Poppy, heart 1') await tap('#sheet .says');
+  await act('next'); await run(2500);
+  if (await sheetTitle()) await act('close');
+  await run(2500); assert.equal(await sheetTitle(), null, 'mail never opens a panel');
+  assert.deepEqual((await m.inbox()).map(l => l.key), ['welcome']); assert.match(await text('#toast'), /letter has arrived/);
+  assert.match(await p.locator('#post').getAttribute('aria-label'), /1 new/); await shot('farm-mail');
+
+  await m.openBox(); assert.equal(await count('.envrow'), 1); await m.fits('mailbox'); await shot('mailbox-new');
+  const coins = (await st()).coins;
+  await m.open((await m.inbox())[0].id, 'welcome'); await m.fits('welcome'); assert.equal((await st()).mail.inbox[0].read, true);
+  assert.match(await text('.words'), /Hello, Robin!/);
+  await act('takeGift'); let s = await st(); assert.equal(s.coins, coins + 20); assert.equal(await count('[data-act="takeGift"]'), 0, 'taken once');
+  await act('reply', 0); s = await st(); assert.equal(s.mail.inbox[0].reply, 0); assert.match(await text('.said'), /Welcome, Juniper/); assert.equal(await count('[data-act="reply"]'), 0);
+  await snap('welcome-replied');
+  // back goes to the mail, then to the farm
+  assert.equal(await p.evaluate(() => goBack()), true); await run(400); assert.equal(await sheetTitle(), 'Your mail'); assert.equal(await count('.kept'), 1);
+  await act('fav', s.mail.inbox[0].id); assert.equal((await st()).mail.inbox[0].fav, true);
+  assert.equal(await p.evaluate(() => goBack()), true); await run(400); assert.equal(await sheetTitle(), null);
+  await p.reload(); await p.evaluate(() => setInsets(36, 20)); await run(1500);
+  s = await st(); assert.equal(s.coins, coins + 20); assert.equal(s.mail.inbox.length, 1, 'once');
+  // the seal can be left for later
+  await m.day(2); assert.equal((await m.inbox()).length, 2); await m.openBox(); await act('openMail', (await m.inbox())[1].id); await act('close'); assert.equal((await m.inbox())[1].read, false);
+  assert.equal(await sheetTitle(), 'Your mail'); await m.shut();
+
+  // several days: one a day, never more than two waiting, and no going back
+  await m.day(3, '04:59'); assert.equal((await m.inbox()).length, 2, 'not yet five');
+  await m.day(3, '05:00'); assert.equal((await m.inbox()).length, 3);
+  await m.day(4); assert.equal((await m.inbox()).length, 3, 'two are waiting already');
+  await m.openBox(); assert.equal(await count('.envrow'), 2); await shot('mailbox-two');
+  await m.open((await m.inbox())[1].id, 'poppy');
+  // her answer to the welcome comes back from Juniper
+  assert.match(await p.locator('.paper').textContent(), /./); await act('close'); await m.open((await m.inbox())[2].id); await m.shut();
+  const before = (await m.inbox()).length;
+  await m.day(2); assert.equal((await m.inbox()).length, before, 'clock turned back');
+  await m.day(20); assert.equal((await m.inbox()).length, before + 1, 'days away bring one');
+  s = await st(); const card = s.mail.inbox.find(l => l.key === 'card0'); assert(card, 'a postcard by now'); assert.deepEqual(card.ps, ['welcome', 0]);
+  await m.openBox(); await m.open(card.id, 'card'); assert.match(await text('.ps'), /Nobody|Hardly anyone says welcome/); await m.fits('postcard');
+  await p.locator('.card.reading .body').evaluate(e => e.scrollTop = 999); await snap('card-bottom');
+  assert.equal(await p.evaluate(() => goBack()), true); await run(400); await shot('mailbox-kept'); await m.fits('kept');
+  await m.shut();
+  // the garden mailbox opens the same mail
+  await act('go', 'yard'); await tap('[aria-label="Garden mailbox"]'); assert.equal(await sheetTitle(), 'Your mail'); await m.shut(); assert.equal(await p.evaluate(() => goBack()), true);
+};
+
+SCENARIOS.favors = async t => {
+  const { p, run, st, count, text, sheetTitle, act, tap, put, shot, settle } = t, m = mail(t);
+  const s0 = oldHand({ coins: 900 }); s0.mail.welcomed = true; s0.mail.day = Mail.mailDay(Date.parse('2026-06-01T10:00:00'));
+  s0.mail.sent = { card0: 1, poppy1: 1 }; s0.mail.history = ['poppy1', 'card0'];
+  await put(s0); await run(1500);
+  // skip ahead in the plan to the letter that asks for a hat
+  let s = await st(); s.mail.sent['note-outfit'] = s.mail.sent.bunny = s.mail.sent.card1 = s.mail.sent['note-farm'] = 1; s.mail.history = ['card1']; s.mail.day = 0; await put(s); await run(1500);
+  assert.deepEqual((await m.inbox()).map(l => l.key), ['poppy2']);
+  await m.openBox(); await m.open((await m.inbox())[0].id, 'favor'); assert.match(await text('.favor'), /straw hat.*not done yet/);
+  await act('reply', 0); s = await st(); assert.equal(s.friends.poppy.pts, 5, 'neighbors grow closer'); await m.shut();
+  await act('go', 'closet'); await act('ctab', 'hat'); await act('wear', 'straw'); await act('buyWear'); await run(1500);
+  s = await st(); assert(s.mail.favors.poppy2.done, 'noticed');
+  await act('wear', 'bow'); await act('go', 'farm'); await m.openBox(); await m.open((await m.inbox())[0].id); assert.match(await text('.favor.done'), /Done/); await shot('favor-done'); await m.shut();
+  assert(!(await m.inbox()).some(l => l.kind === 'thanks'), 'not the same day');
+  await m.day(2); s = await st(); const thanks = s.mail.inbox.find(l => l.kind === 'thanks'); assert(thanks, 'a thank-you the next day');
+  await m.openBox(); await m.open(thanks.id, 'thanks'); assert.match(await text('.words'), /I saw the hat/); assert.match(await text('.ps'), /tea cozy/, 'her answer is mentioned');
+  const coins = (await st()).coins; await act('takeGift'); assert.equal((await st()).coins, coins + 80); await m.shut();
+  await m.day(3); assert.equal((await m.inbox()).filter(l => l.kind === 'thanks').length, 1, 'one thank-you');
+};
+
+SCENARIOS.postcards = async t => {
+  const { p, run, st, count, text, sheetTitle, act, tap, put, shot, snap, settle } = t, m = mail(t);
+  const s0 = oldHand(); s0.mail.welcomed = true; s0.mail.day = 1e6;
+  s0.mail.day = Mail.mailDay(Date.parse('2026-06-01T10:00:00'));
+  s0.mail.inbox = Mail.CARDS.map((c, i) => ({ id: 'c' + i, key: c.key, kind: 'card', who: 'juniper', day: s0.mail.day - 12 + i, read: i < 11, fav: false, taken: false, reply: -1, ps: null, vars: {}, gift: null }));
+  for (let i = 0; i < 11; i++) s0.room.store['postcard.' + i] = 1;
+  await put(s0); await m.openBox(); await shot('mailbox-postcards'); await act('sheet', 'postcards'); assert.equal(await count('.slot.got'), 11); await m.fits('set'); await shot('set-11');
+  await act('close'); assert.equal(await sheetTitle(), 'Your mail');
+  await m.open('c11', 'last'); await m.fits('last card');
+  let s = await st(); assert.equal(s.room.store['postcard.11'], 1); assert.equal(s.mail.suitcase, true);
+  await act('takeGift'); s = await st(); assert.equal(s.room.store.suitcase, 1); await act('close'); await act('sheet', 'postcards'); assert.equal(await count('.slot.got'), 12); await shot('set-12');
+  await p.locator('.card.postcards .body').evaluate(e => e.scrollTop = 999); await snap('set-12-bottom');
+  // every card opens again from the set, and can be hung at home
+  for (let i = 0; i < 12; i++) { await m.open('c' + i); if (i % 4 === 1) { await p.waitForTimeout(500); await snap('card-' + i); } await act('close'); await act('sheet', 'postcards'); }
+  await m.open('c4'); await act('hang', 'postcard.4'); await run(1200); s = await st();
+  assert(s.room.items.some(i => i.id === 'postcard.4')); assert.equal(s.room.store['postcard.4'], undefined);
+  for (const id of ['postcard.0', 'postcard.9', 'suitcase']) await act('add', id);
+  // spread them out so they can be seen
+  s = await st(); const at = { 'postcard.4': [70, 230], 'postcard.0': [170, 200], 'postcard.9': [110, 320], suitcase: [200, 740] };
+  s.room.items.forEach(i => { if (at[i.id]) [i.x, i.y] = at[i.id]; }); await put(s); await act('go', 'yard'); await act('go', 'home'); await shot('wall');
+  await act('go', 'farm'); await m.openBox(); await m.open('c4'); assert.equal(await count('[data-act="hang"]'), 0, 'already on the wall');
+};
+
+/* ---------- the hidden writing desk and private letters ---------- */
+const holdTitle = async (t, ms) => {
+  const { p, run } = t;
+  await p.waitForTimeout(400);
+  const r = await p.locator('#sheet h2').boundingBox();
+  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await run(ms); await p.mouse.up(); await run(500); await t.settle();
+};
+const LONG = ('I planted something for you today. It is very small and it has no idea what it is going to be yet. 🌱 ' + 'You would have laughed at how long I spent choosing the spot.\n\n').repeat(5).slice(0, 800);
+
+SCENARIOS.desk = async t => {
+  const { p, run, st, count, text, sheetTitle, act, tap, put, shot, snap, settle } = t, m = mail(t);
+  const s0 = oldHand(); s0.mail.welcomed = true; s0.mail.day = Mail.mailDay(Date.parse('2026-06-01T10:00:00'));
+  await put(s0);
+  await act('sheet', 'settings'); await tap('#sheet h2'); await run(4000); assert.equal(await sheetTitle(), 'Settings', 'a tap does nothing');
+  await holdTitle(t, 2500); await run(2000); assert.equal(await sheetTitle(), 'Settings', 'nor does a short hold');
+  await holdTitle(t, 3200); assert.equal(await sheetTitle(), 'Writing desk'); assert.equal(await p.inputValue('#df'), '', 'From starts empty'); await m.fits('desk'); await shot('desk-empty');
+  await act('saveLetter'); assert.match(await text('#derr'), /Write something/); assert.equal((await st()).mail.waiting.length, 0);
+
+  await p.fill('#df', 'A friend <b>'); await p.locator('#dt').focus(); await p.keyboard.type('Hello <img src=x onerror=alert(1)> & "you" 🌷'); await p.keyboard.press('Enter'); await p.keyboard.type('مرحبا · こんにちは'); await run(600);
+  const words = await p.inputValue('#dt'); assert(words.includes('\n'));
+  // nothing redraws while someone is typing
+  await p.evaluate(() => { window.box = document.getElementById('dt'); }); await run(5000); assert(await p.evaluate(() => window.box === document.activeElement && window.box.isConnected));
+  // leaving keeps a draft
+  assert.equal(await p.evaluate(() => goBack()), true); await run(400); assert.equal(await sheetTitle(), 'Settings');
+  assert.equal(await p.evaluate(() => goBack()), true); await run(400); assert.equal(await sheetTitle(), null);
+  await p.reload(); await p.evaluate(() => setInsets(36, 20)); await run(600);
+  await act('sheet', 'settings'); await holdTitle(t, 3200); assert.equal(await p.inputValue('#dt'), words); assert.equal(await p.inputValue('#df'), 'A friend <b>');
+  await act('inside', 'bouquet'); await shot('desk-written');
+  await act('preview'); assert.equal(await sheetTitle(), 'Preview'); assert.equal(await text('.words'), words); assert.equal(await count('.words img, .sign b'), 0, 'shown as plain text'); await m.fits('preview'); await shot('preview');
+  await p.locator('.card.reading .body').evaluate(e => e.scrollTop = 999); await snap('preview-bottom');
+  assert.equal(await p.evaluate(() => goBack()), true); await run(400); assert.equal(await sheetTitle(), 'Writing desk');
+
+  // the keyboard takes half the screen: the fields and Save are still in reach
+  await p.locator('#dt').focus(); await p.setViewportSize({ width: 412, height: 480 }); await run(600); await p.waitForTimeout(500);
+  const inView = sel => p.locator(sel).evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.height > 30 && e.contains(document.elementFromPoint(r.left + r.width / 2, Math.min(r.bottom - 8, innerHeight - 8))); });
+  assert(await inView('[data-act="saveLetter"]'), 'Save in reach'); assert(await p.locator('#dt').evaluate(e => e === document.activeElement), 'still typing'); await snap('desk-keyboard');
+  for (const sel of ['#df', '#dt']) { await p.locator(sel).evaluate(e => { e.focus(); e.scrollIntoView({ block: 'nearest' }); }); assert(await p.locator(sel).evaluate(e => { const r = e.getBoundingClientRect(), y = r.top + 20; return y > 0 && y < innerHeight && document.elementFromPoint(r.left + 20, y) === e; }), sel); }
+  await p.setViewportSize({ width: 412, height: 920 }); await run(600);
+
+  // saved for the next mail: it waits while the desk is open, and comes when it closes
+  await act('saveLetter'); assert.equal(await sheetTitle(), 'Waiting letters'); await run(3000);
+  let s = await st(); assert.equal(s.mail.waiting.length, 1); assert.equal(s.mail.draft, null); assert.equal(s.mail.inbox.length, 0);
+  assert(!(await p.locator('#sheet').textContent()).includes('Hello'), 'the words are covered'); await shot('waiting');
+  await act('uncover', s.mail.waiting[0].id); assert.match(await text('.uncovered'), /Hello/);
+  await act('editLetter', s.mail.waiting[0].id); assert.equal(await p.inputValue('#dt'), words);
+  await p.fill('#dt', LONG); await act('saveLetter'); s = await st(); assert.equal(s.mail.waiting.length, 1); assert.equal(s.mail.waiting[0].text, LONG);
+
+  // and one for later
+  await act('sheet', 'desk'); await p.fill('#dt', 'Happy day. 🎂'); await act('when', 'date'); await p.selectOption('#dm', '6'); await p.selectOption('#dd', '5'); await p.selectOption('#dy', '2026'); await act('inside', 'coins'); await shot('desk-date');
+  await act('saveLetter'); s = await st(); assert.equal(s.mail.waiting[1].on, '2026-06-05'); assert.match(await text('#toast'), /June 5/); assert.equal(await count('.waitrow'), 2); await shot('waiting-two');
+  // one to throw away
+  await act('sheet', 'desk'); await p.fill('#dt', 'oops'); await act('when', 'date'); await p.selectOption('#dm', '2'); await p.selectOption('#dd', '31'); await p.selectOption('#dy', '2027'); assert.equal(await p.inputValue('#dd'), '28', 'no 31st of February');
+  await act('saveLetter'); s = await st(); const gone = s.mail.waiting[2].id;
+  await act('dropLetter', gone); assert.equal((await st()).mail.waiting.length, 3, 'asks first'); await act('dropLetter', gone); assert.equal((await st()).mail.waiting.length, 2);
+
+  await m.shut(); s = await st(); assert.equal(s.mail.waiting.length, 1); assert.equal(s.mail.inbox.length, 1); assert.equal(s.mail.inbox[0].text, LONG); await shot('farm-private');
+  await m.openBox(); await shot('mailbox-private');
+  await m.open(s.mail.inbox[0].id, 'private', async () => assert(await count('#fx .fall') > 0, 'petals')); assert.equal(await text('.words'), LONG); await m.fits('private');
+  await run(3500); await p.waitForTimeout(400); await snap('private-long-top');
+  await p.locator('.card.reading .body').evaluate(e => e.scrollTop = 9999); await snap('private-long-bottom');
+  await act('takeGift'); s = await st(); assert.equal(s.room.store.giftbouquet, 1); await m.shut();
+  await m.day(4, '23:00'); assert.equal((await m.inbox()).filter(l => l.kind === 'private').length, 1, 'not early');
+  await m.day(5, '04:30'); assert.equal((await m.inbox()).filter(l => l.kind === 'private').length, 1);
+  await m.day(5, '05:01'); s = await st(); assert.equal(s.mail.inbox.filter(l => l.kind === 'private').length, 2); assert.equal(s.mail.waiting.length, 0);
+  await m.openBox(); const second = s.mail.inbox.find(l => l.text === 'Happy day. 🎂'); await m.open(second.id, 'emoji'); assert.equal(await count('.sign'), 0, 'nothing they did not write');
+  const coins = (await st()).coins; await act('takeGift'); assert.equal((await st()).coins, coins + 100);
+};
+
+// the same desk and letter on a short phone
+SCENARIOS.small = async t => {
+  const { p, run, st, count, sheetTitle, act, put, shot, snap } = t, m = mail(t);
+  const s0 = oldHand(); s0.mail.welcomed = true; s0.mail.day = Mail.mailDay(Date.parse('2026-06-01T10:00:00'));
+  s0.mail.inbox = [{ id: 'p1', kind: 'private', day: s0.mail.day, read: false, fav: false, taken: false, from: 'A friend', text: LONG, inside: 'bow', h: 'x' },
+    { id: 'w1', key: 'waffles2', kind: 'story', who: 'waffles', day: s0.mail.day, read: false, fav: false, taken: false, reply: -1, ps: ['waffles1', 1], vars: {}, gift: null },
+    { id: 'b1', key: 'bunny', kind: 'animal', who: 'bunny', day: s0.mail.day, read: false, fav: false, taken: false, reply: -1, ps: null, vars: { pet: 'Mochi' }, gift: { crop: 'radish', n: 3 } },
+    { id: 'n1', key: 'note-farm', kind: 'note', who: 'post', day: s0.mail.day, read: false, fav: false, taken: false, reply: -1, ps: null, vars: { farm: 'Rose Farm' }, gift: null }];
+  await put(s0); await shot('farm'); await m.openBox(); await shot('mailbox'); await m.fits('mailbox');
+  for (const [id, name] of [['p1', 'private'], ['w1', 'waffles'], ['b1', 'bunny'], ['n1', 'note']]) { await m.open(id, name); await m.fits(name); await run(3500); await act('close'); }
+  await m.shut(); await act('sheet', 'settings'); await holdTitle(t, 3200); assert.equal(await sheetTitle(), 'Writing desk'); await m.fits('desk'); await shot('desk');
+  await p.fill('#dt', 'x'.repeat(30) + ' ' + '🌷'.repeat(20)); await p.fill('#df', 'W'.repeat(40)); await act('preview'); await m.fits('preview'); await shot('preview');
+};
+SCENARIOS.small.size = { width: 380, height: 600 };
+
+/* ---------- letter codes, from one phone to another ---------- */
+SCENARIOS.codes = async t => {
+  const { p, run, st, count, text, sheetTitle, act, tap, put, shot, snap } = t, m = mail(t);
+  const s0 = oldHand(); s0.mail.welcomed = true; s0.mail.day = Mail.mailDay(Date.parse('2026-06-01T10:00:00'));
+  await put(s0); await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); document.execCommand = () => false; });
+  await act('sheet', 'settings'); await holdTitle(t, 3200);
+  await p.fill('#df', 'Sender'); await p.fill('#dt', 'Sent from far away.\n🌍 Привет "there" <b>'); await act('copyCode'); assert.equal(await sheetTitle(), 'Letter code');
+  const code = await p.inputValue('#codeout'); assert(code.startsWith('RF1.')); assert.match(await text('#copied'), /Press and hold/, 'no clipboard: by hand');
+  assert.equal(await p.evaluate(() => { const b = document.getElementById('codeout'); return b.selectionEnd - b.selectionStart; }), code.length, 'selected');
+  await m.fits('code'); await shot('code');
+  assert.equal((await st()).mail.waiting.length, 0, 'copying keeps nothing here');
+  // with the app's own clipboard it just copies
+  await p.evaluate(() => { window.Android = { copy: c => (window.copied = c, true) }; }); await act('copy'); assert.equal(await p.evaluate(() => window.copied), code); assert.match(await text('#copied'), /Copied/);
+  await p.evaluate(() => { delete window.Android; });
+  assert.equal(await p.evaluate(() => goBack()), true); await run(300); assert.equal(await sheetTitle(), 'Writing desk');
+  const later = Mail.encode({ id: 'abc123abc123', from: '', text: 'For later', on: '2026-06-09', inside: '' });
+
+  // another phone
+  const s1 = oldHand(); s1.mail.welcomed = true; s1.mail.day = s0.mail.day; await m.shut(); await put(s1); await m.openBox();
+  const paste = async v => { await p.fill('#code', v); await act('redeem'); return text('#codemsg'); };
+  for (const bad of ['hello', 'RF2.' + code.slice(4), code.slice(0, -4), code.slice(0, 12) + (code[12] === 'A' ? 'B' : 'A') + code.slice(13), 'RF1.' + 'A'.repeat(21000)]) {
+    assert.match(await paste(bad), /doesn't look right|too long/); s = await st(); assert.equal(s.mail.inbox.length + s.mail.waiting.length, 0, 'nothing changes');
+  }
+  await shot('code-bad');
+  // real long press and paste can't be scripted; typing into the field is the same event
+  const wrapped = '  ' + code.replace(/(.{20})/g, '$1\n ') + '\n';
+  assert.match(await paste(wrapped), /It's here/); var s = await st(); assert.equal(s.mail.inbox.length, 1); assert.equal(await count('.envrow'), 1); assert.equal(await p.inputValue('#code'), ''); await shot('code-arrived');
+  assert.match(await paste(code), /already have/); assert.equal((await st()).mail.inbox.length, 1);
+  assert.match(await paste(later), /on its way/); s = await st(); assert.equal(s.mail.waiting.length, 1); assert(!(await p.locator('#sheet').textContent()).includes('For later'));
+  await m.open(s.mail.inbox[0].id, 'bycode'); assert.equal(await text('.words'), 'Sent from far away.\n🌍 Привет "there" <b>'); assert.equal(await count('.words b'), 0); await m.shut();
+  await m.day(9); s = await st(); assert.equal(s.mail.inbox.filter(l => l.kind === 'private').length, 2); assert.equal(s.mail.waiting.length, 0);
+};
+
+/* ---------- saves from before the mailbox, broken mail, and reduced motion ---------- */
+SCENARIOS.oldmail = async t => {
+  const { p, run, st, count, sheetTitle, act, tap, put, shot, snap } = t, m = mail(t);
+  const s0 = oldHand({ coins: 812 }); delete s0.mail; s0.v = 6;
+  await put(s0); await run(1500); let s = await st(); assert.equal(s.v, 7); assert.equal(s.coins, 812); assert.deepEqual(s.mail.inbox.map(l => l.key), ['welcome'], 'first open after the update'); assert.equal(await sheetTitle(), null);
+  // a save whose mail is partly broken keeps the letters that can be read
+  s.mail.inbox.push(null, 5, { id: 'k', kind: 'private', text: 'Still here' }, { nonsense: true }); s.mail.waiting = { a: { text: 'And me', on: '2030-01-01' } }; s.mail.sent = 'x'; await put(s); await run(1500); await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  s = await st(); assert.deepEqual(s.mail.inbox.map(l => l.kind), ['story', 'private']); assert.equal(s.mail.waiting[0].text, 'And me');
+  await p.emulateMedia({ reducedMotion: 'reduce' }); await p.reload(); await p.evaluate(() => setInsets(36, 20)); await run(600);
+  await m.openBox(); await act('openMail', 'k'); await p.locator('[data-act="breakSeal"]').click(); await run(100);
+  assert.equal(await count('.paper'), 1, 'no waiting for an animation'); assert.equal(await count('#fx .fall, #fx .petal'), 0); await snap('calm');
+  // closing while the seal is cracking is safe
+  await p.emulateMedia({ reducedMotion: 'no-preference' }); await m.shut(); await m.openBox(); await act('openMail', (await m.inbox())[0].id);
+  await p.locator('[data-act="breakSeal"]').click({ force: true }); await run(200); await p.evaluate(() => goBack()); await run(3000); assert.equal(await sheetTitle(), 'Your mail'); assert.equal((await m.inbox())[0].read, true);
+};
+
 (async () => {
   const b = await chromium.launch();
   const names = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(SCENARIOS);
-  const failed = (await Promise.all(names.map(async name => {
+  // a few at a time: with them all at once a small machine is too busy to keep up with its own animations
+  const queue = names.slice(), failed = [];
+  const run = async name => {
     const began = Date.now();
     let t;
     try {
@@ -589,7 +863,10 @@ SCENARIOS.old = async t => {
       if (t) await t.snap('FAILED').catch(() => 0);
       return name;
     } finally { if (t) await t.c.close(); }
-  }))).filter(Boolean);
+  };
+  await Promise.all(Array.from({ length: Math.max(2, os.cpus().length) }, async () => {
+    while (queue.length) { const name = await run(queue.shift()); if (name) failed.push(name); }
+  }));
   await b.close(); console.log(failed.length ? `failed: ${failed.join(', ')}` : `all ok, screenshots in ${OUT}`);
   process.exit(failed.length ? 1 : 0);
 })();

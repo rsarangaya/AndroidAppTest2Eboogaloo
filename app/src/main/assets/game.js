@@ -411,9 +411,44 @@
   const OLD_LOOK = { skin: 1, hair: 'long', hairColor: 0, glasses: 'round', glassesColor: 0, outfit: 'sundress', outfitColor: 0, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 };
   const NEW_LOOK = { skin: 2, hair: 'curtain', hairColor: 0, glasses: 'round', glassesColor: 5, jewelry: 'both', jewelryColor: 0, outfit: 'blazer', outfitColor: 9, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 };
 
+  // the mailbox. letters.js has the rules and the words; this is only what gets saved.
+  const newMail = () => ({ day: 0, welcomed: false, inbox: [], waiting: [], sent: {}, history: [], said: {}, favors: {}, draft: null, seq: 0, suitcase: false });
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const str = v => typeof v === 'string' ? v : '';
+  const list = v => Array.isArray(v) ? v : Object.values(obj(v));
+  const KEPT = ['story', 'card', 'animal', 'note', 'thanks', 'private'];
+  const INSIDE = ['', 'coins', 'bouquet', 'bow'];
+  // Reads whatever was saved and keeps every letter that can still be read.
+  // A private letter is kept as long as its words are there, whatever else is wrong with it.
+  function loadMail(saved) {
+    const m = obj(saved), out = newMail(), ids = new Set();
+    const unique = id => { let k = str(id) || 'x'; while (ids.has(k)) k += '_'; ids.add(k); return k; };
+    const words = l => ({ from: str(l.from), text: str(l.text), inside: INSIDE.includes(l.inside) ? l.inside : '', h: str(l.h) });
+    out.inbox = list(m.inbox).map(obj).map(l => {
+      const kind = KEPT.includes(l.kind) ? l.kind : typeof l.text === 'string' ? 'private' : '';
+      if (!kind || (kind === 'private' ? !str(l.text) : typeof l.key !== 'string')) return null;
+      const base = { id: unique(l.id), kind, day: Number.isFinite(l.day) ? l.day : 0, read: !!l.read, fav: !!l.fav, taken: !!l.taken };
+      if (kind === 'private') return { ...base, ...words(l) };
+      return { ...base, key: l.key, who: str(l.who), reply: Number.isInteger(l.reply) ? l.reply : -1, ps: Array.isArray(l.ps) && typeof l.ps[0] === 'string' && Number.isInteger(l.ps[1]) ? [l.ps[0], l.ps[1]] : null, vars: obj(l.vars), gift: l.gift ? obj(l.gift) : null };
+    }).filter(Boolean);
+    out.waiting = list(m.waiting).map(obj).filter(l => str(l.text)).map(l => ({ id: unique(l.id), ...words(l), on: /^\d{4}-\d\d-\d\d$/.test(l.on) ? l.on : '', at: Number.isFinite(l.at) ? l.at : 0, via: l.via === 'code' ? 'code' : 'desk' }));
+    out.day = Number.isFinite(m.day) ? m.day : 0;
+    out.seq = Number.isFinite(m.seq) ? m.seq : 0;
+    out.suitcase = !!m.suitcase;
+    // letters that are here have certainly been sent, even if the record of it was lost
+    out.welcomed = !!m.welcomed || out.inbox.some(l => l.key === 'welcome');
+    for (const [k, v] of Object.entries(obj(m.sent))) if (Number.isFinite(v)) out.sent[k] = v;
+    for (const l of out.inbox) if (l.key && !(l.key in out.sent)) out.sent[l.key] = l.day;
+    out.history = list(m.history).filter(k => typeof k === 'string').slice(-12);
+    for (const [who, q] of Object.entries(obj(m.said))) out.said[who] = list(q).filter(x => Array.isArray(x) && typeof x[0] === 'string' && Number.isInteger(x[1]));
+    for (const [k, v] of Object.entries(obj(m.favors))) out.favors[k] = { done: Number.isFinite(obj(v).done) ? v.done : 0, thanked: !!obj(v).thanked };
+    if (m.draft && typeof m.draft === 'object') { const d = m.draft; out.draft = { id: str(d.id), from: str(d.from), text: str(d.text), mode: d.mode === 'date' ? 'date' : 'next', date: str(d.date), inside: INSIDE.includes(d.inside) ? d.inside : '' }; }
+    return out;
+  }
+
   function newGame() {
     return {
-      v: 6, name: '', farm: '', coins: 150, xp: 0, seen: 1, sound: true, lastSeed: 'strawberry',
+      v: 7, mail: newMail(), name: '', farm: '', coins: 150, xp: 0, seen: 1, sound: true, lastSeed: 'strawberry',
       open: START_PLOTS, plots: Array(MAX_PLOTS).fill(null), basket: {}, animals: [newAnimal('bunny')],
       friends: { poppy: newFriend(), waffles: newFriend() }, found: [], tries: {}, fresh: [], made: {}, design: {}, cooking: null, tut: true,
       look: { ...NEW_LOOK },
@@ -477,7 +512,9 @@
     for (const who in NEIGHBORS) out.friends[who] = Object.assign(newFriend(), (s.friends || {})[who]);
     // closed in the middle of cooking: the ingredients go back
     if (out.cooking) cancelCook(out);
-    out.v = 6;
+    // v7 has the mailbox
+    out.mail = loadMail(s.mail);
+    out.v = 7;
     return out;
   }
 
@@ -486,6 +523,6 @@
     newPlant, advance, isRipe, progress, stage, timeLeft, value, levelOf, levelProgress, newAnimal, giftReady, giftLeft, giftValue, addToBasket,
     count, has, take, takeAll, putBack, worth, RECIPES, STAR_BONUS, QUICK_AFTER, QUICK_STARS, TREAT_MARKUP, sellOf, treatBase, treatValue, knows, missing, canCook, startCook, cancelCook, finishCook, fillStars,
     NEIGHBORS, HEARTS, REWARDS, WISH_WAIT, WISH_BONUS, WISH_PTS, LOVE_PTS, CHAT_PTS, GIFT_XP, grant, heartDue, claimHeart, around, makeWish, visit, reward, canGive, give, swapWish, chat,
-    CHANCE, SURE, RAINBOW_CHANCE, RAINBOW_SURE, EXTRA_CHANCE, colorsOf, canSow, beside, pairOf, pairs, breed, ripen, ALBUM_REWARDS, albumCount, pick, sow, newGame, loadGame };
+    CHANCE, SURE, RAINBOW_CHANCE, RAINBOW_SURE, EXTRA_CHANCE, colorsOf, canSow, beside, pairOf, pairs, breed, ripen, ALBUM_REWARDS, albumCount, pick, sow, newGame, loadGame, newMail, loadMail };
   if (typeof module !== 'undefined') module.exports = root.Game;
 })(typeof window !== 'undefined' ? window : globalThis);

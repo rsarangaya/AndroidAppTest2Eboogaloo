@@ -1,6 +1,8 @@
 package com.ribbonfarm.app;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -13,7 +15,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-/** Shows the game (app/src/main/assets) full screen and keeps its save file. The app has no internet access. */
+/** Shows the game (app/src/main/assets) full screen, keeps its save file and copies letter codes. The app has no internet access. */
 public class MainActivity extends Activity {
     private WebView web;
     private int top, bottom;
@@ -30,7 +32,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.addJavascriptInterface(new Save(getSharedPreferences("farm", MODE_PRIVATE)), "Android");
+        web.addJavascriptInterface(new Save(getSharedPreferences("farm", MODE_PRIVATE), (ClipboardManager) getSystemService(CLIPBOARD_SERVICE)), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView v, String url) {
@@ -91,13 +93,28 @@ public class MainActivity extends Activity {
 
     static class Save {
         private final SharedPreferences prefs;
+        private final ClipboardManager clipboard;
 
-        Save(SharedPreferences prefs) { this.prefs = prefs; }
+        Save(SharedPreferences prefs, ClipboardManager clipboard) {
+            this.prefs = prefs;
+            this.clipboard = clipboard;
+        }
 
         @JavascriptInterface
         public String load() { return prefs.getString("save", ""); }
 
         @JavascriptInterface
         public void save(String json) { prefs.edit().putString("save", json).apply(); }
+
+        /** Copies a letter code, so it can be pasted into a message. */
+        @JavascriptInterface
+        public boolean copy(String text) {
+            try {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Letter code", text));
+                return true;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
     }
 }

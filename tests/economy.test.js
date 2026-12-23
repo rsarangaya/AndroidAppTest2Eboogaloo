@@ -1,16 +1,19 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const G = require('../app/src/main/assets/game.js');
+const M = require('../app/src/main/assets/letters.js');
 
 // A relaxed player: five visits a day of about 10 minutes (the first one 15), watering on each visit,
 // planting what a neighbor is waiting for and then the best crop that suits the gap, cooking and serving,
 // feeding animals and growing the farm when they can. With `breeds`, they also plant flowers in pairs
 // and grow the most valuable color they have found.
+// They read their mail on each visit, take what is inside, write back, and do the little favors, buying what
+// those need.
 const VISITS = [8, 11, 14, 18, 22], LENGTH = 10, FIRST = 15, EXTRA_TREATS = 2;
 
-function play(days, { breeds = false } = {}) {
+function play(days, { breeds = false, mail = true } = {}) {
   let seed = 7; const rng = () => (seed = seed * 48271 % 2147483647) / 2147483647;
-  const s = G.newGame(), log = { days: [], levelAt: {}, heartAt: {}, wishes: 0 };
+  const s = G.newGame(), log = { days: [], levelAt: {}, heartAt: {}, wishes: 0, mail: { letters: 0, coins: 0, crops: 0, favors: 0, thanks: 0, spent: 0 } };
   let farm = 0; // what the beds and animals made in the first visit, before anything is cooked
   const unlocked = () => G.KINDS.filter(id => G.CROPS[id].level <= G.levelOf(s.xp));
   const best = (fits, score) => unlocked().filter(id => fits(G.CROPS[id])).sort((a, b) => score(G.CROPS[b]) - score(G.CROPS[a]))[0];
@@ -36,6 +39,28 @@ function play(days, { breeds = false } = {}) {
   };
   for (let day = 0; day < days; day++) {
     let income = 0;
+    // the mailbox, once the guided session is behind them
+    const post = now => {
+      if (s.friends.poppy.seen) { s.tut = false; s.farm = 'Sim Farm'; }
+      M.deliver(s, now);
+      for (const l of M.unread(s)) {
+        M.open(s, l.id); log.mail.letters++; if (l.kind === 'thanks') log.mail.thanks++;
+        const coins = s.coins, gift = M.take(s, l.id);
+        if (gift && gift.coins) { income += s.coins - coins; log.mail.coins += s.coins - coins; }
+        if (gift && gift.crop) log.mail.crops += (gift.n || 1) * G.sellOf(gift.crop);
+        M.reply(s, l.id, 0);
+      }
+      for (const [key, f] of Object.entries(s.mail.favors)) {
+        if (f.done) continue;
+        const want = M.ALL[key].favor, tab = want.wear ? want.wear[0] : 'item', id = want.wear ? want.wear[1] : want.item;
+        const have = want.wear ? s.owned.includes(id) : s.yard.items.some(i => i.id === id);
+        const price = have ? 0 : G.SHOP[tab][id].price;
+        if (s.coins - price < 300) continue;
+        s.coins -= price; log.mail.spent += price;
+        if (want.wear) { if (!have) s.owned.push(id); s.look[want.wear[0]] = id; } else if (!have) s.yard.items.push({ id, x: 0, y: 0 });
+        log.mail.favors++; M.check(s, now);
+      }
+    };
     VISITS.forEach((hour, v) => {
       const length = !day && !v ? FIRST : LENGTH;
       const gap = ((VISITS[(v + 1) % VISITS.length] - hour + 24) % 24) * G.HOUR - length * G.MIN;
@@ -46,6 +71,7 @@ function play(days, { breeds = false } = {}) {
         const now = start + m * G.MIN, left = (length - m) * G.MIN, leaving = m === length;
         const get = n => { income += n; s.coins += n; };
         G.visit(s, now, rng);
+        if (mail && (!m || (!day && !v))) post(now);
         for (const a of s.animals) {
           if (G.giftReady(a, now)) { if (first) farm += G.giftValue(a) - G.FEED_COST; G.addToBasket(s, G.ANIMALS[a.kind].gift, G.giftValue(a)); a.fedAt = 0; G.gainXp(s, G.GIFT_XP); }
           if (!a.fedAt && s.coins >= G.FEED_COST) { s.coins -= G.FEED_COST; income -= G.FEED_COST; a.fedAt = now; }
@@ -98,7 +124,7 @@ function play(days, { breeds = false } = {}) {
   return log;
 }
 
-const log = play(30), breeder = play(30, { breeds: true });
+const log = play(30), breeder = play(30, { breeds: true }), quiet = play(30, { mail: false });
 const catalog = Object.values(G.SHOP).flatMap(t => Object.values(t)).reduce((t, x) => t + x.price, 0);
 const day12 = log.levelAt[12] / 1440;
 // income a day once everything is open
@@ -131,6 +157,16 @@ test('rare colors pay well without emptying the shop in a few days', t => {
   t.diagnostic(`with breeding: ${breeder.days[29].found} of 10 colors found, ${Math.round(rich)} a day, ${(catalog / rich).toFixed(1)} days of catalog; colors by day: ${breeder.days.slice(0, 15).map(d => d.found).join(' ')}`);
   assert.equal(breeder.days[29].found, 10);
   assert.ok(catalog >= 5 * rich, `${catalog} < ${5 * rich}`);
+});
+
+test('mail is a small treat, not an income', t => {
+  const total = l => l.days.reduce((n, d) => n + d.income, 0), m = log.mail;
+  const long = play(60).mail; // long enough for every planned letter to have come
+  const gifts = m.coins + m.crops;
+  t.diagnostic(`30 days of mail: ${m.letters} letters, ${m.favors} favors, ${m.thanks} thank-yous, ${m.coins} coins and ${m.crops} coins of crops inside, ${m.spent} spent on favors; all income ${total(log)} with mail, ${total(quiet)} without`);
+  t.diagnostic(`60 days of mail: ${long.letters} letters, ${long.favors} favors, ${long.thanks} thank-yous`);
+  assert.ok(m.favors >= 4 && m.thanks >= 4); assert.equal(long.favors, 8); assert.equal(long.thanks, 8);
+  assert.ok(gifts <= total(log) * .05, `${gifts} of ${total(log)}`);
 });
 
 test('every level from 2 to 12 unlocks at least two things', () => {

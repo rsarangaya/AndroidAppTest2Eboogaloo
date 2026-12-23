@@ -12,7 +12,8 @@
   /* ---------- save ---------- */
   let saveT;
   function flush() { clearTimeout(saveT); saveT = 0; const j = JSON.stringify(S); if (native) native.save(j); else localStorage.setItem('farm', j); }
-  function save() { if (!saveT) saveT = setTimeout(flush, 400); }
+  // favors asked by letter are noticed whenever they are done, so look at every change
+  function save() { if (window.Mail) Mail.check(S, now()); if (!saveT) saveT = setTimeout(flush, 400); }
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else tick(); });
 
@@ -22,7 +23,7 @@
     if (!S.sound) return;
     try {
       ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
-      const notes = { tap: [[660, 0]], plant: [[392, 0], [523, .07]], water: [[880, 0], [700, .06], [990, .12]], harvest: [[523, 0], [659, .07], [784, .14]], coin: [[988, 0], [1319, .08]], level: [[523, 0], [659, .1], [784, .2], [1047, .3]], pet: [[740, 0], [880, .1]], no: [[330, 0], [294, .1]] }[name];
+      const notes = { tap: [[660, 0]], plant: [[392, 0], [523, .07]], water: [[880, 0], [700, .06], [990, .12]], harvest: [[523, 0], [659, .07], [784, .14]], coin: [[988, 0], [1319, .08]], level: [[523, 0], [659, .1], [784, .2], [1047, .3]], pet: [[740, 0], [880, .1]], love: [[523, 0], [659, .18], [784, .36], [1047, .56], [988, .8], [1047, 1.04]], no: [[330, 0], [294, .1]] }[name];
       for (const [f, t] of notes) {
         const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + t;
         o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.09, at + .012); g.gain.exponentialRampToValueAtTime(.0008, at + .24);
@@ -161,7 +162,9 @@
   function itemSvg(it, i) {
     const f = it.f ? 'scale(-1,1)' : '', d = A.ITEMS[it.id];
     const petal = it.id === 'cherry' && !edit ? [[-40, -82, 0], [4, -72, 2.1], [34, -96, 3.6], [-14, -100, 5]].map(([x, y, t]) => `<g transform="translate(${x},${y})"><path class="shed" style="animation-delay:${-t}s" d="M0,0 q6,-5 8,1 q-3,6 -8,-1Z" fill="#F9BDCD"/></g>`).join('') : '';
-    return `<g class="item ${i === sel && edit ? 'picked' : ''}" data-i="${i}" transform="translate(${it.x},${it.y})"><g class="${i === fresh ? 'landed' : ''}"><g transform="${f}">${edit ? `<rect x="${-d.w / 2}" y="${-d.h}" width="${d.w}" height="${d.h}" fill="#fff" fill-opacity="0"/>` : ''}${d.art()}</g>${petal}</g></g>`;
+    // the garden mailbox opens the mail too
+    const posts = it.id === 'mailbox' && !edit, tap = posts ? ' data-act="sheet" data-v="mail" role="button" aria-label="Garden mailbox"' : '';
+    return `<g class="item ${i === sel && edit ? 'picked' : ''} ${posts ? 'tap' : ''}" data-i="${i}" transform="translate(${it.x},${it.y})"${tap}><g class="${i === fresh ? 'landed' : ''}"><g transform="${f}">${edit ? `<rect x="${-d.w / 2}" y="${-d.h}" width="${d.w}" height="${d.h}" fill="#fff" fill-opacity="0"/>` : ''}${d.art()}</g>${petal}${posts ? UI.peek() : ''}</g></g>`;
   }
   const sorted = (items, want) => items.map((it, i) => [it, i]).filter(p => want(layer(p[0].id))).sort((a, b) => a[0].y - b[0].y);
 
@@ -237,7 +240,7 @@
       ${decor(it => rug(it) && !lane(it))}<g id="mid">${decor(it => !rug(it) && !lane(it), 1)}</g>
       <g pointer-events="none">${farm.rail(-380, 780, 492)}</g>
       <rect x="-600" y="494" width="1600" height="54" fill="#F3E0C8"/>${[[-10, 512], [60, 534], [130, 508], [250, 536], [310, 508], [396, 530]].map(q => E(q[0], q[1], 9, 3.4, '#E6CEB2')).join('')}
-      ${decor(it => rug(it) && lane(it))}${decor(it => !rug(it) && lane(it))}
+      ${decor(it => rug(it) && lane(it))}${decor(it => !rug(it) && lane(it))}${UI.postSvg()}
       <g id="girl" class="girl" style="pointer-events:none"><g class="bob"><g class="turn"><g transform="scale(.53)">${Avatar.draw(S.look)}</g></g></g></g>
       <rect id="field" x="-600" y="548" width="1600" height="500" fill="#B9DBA9"/>${R(8, 549, 384, 254, 12, '#A98268')}
       ${S.plots.map((p, i) => `<g class="${i <= S.open ? 'tap ' : ''}plot" ${i <= S.open ? `data-plot="${i}" role="button"` : ''} transform="translate(${plotPos(i)})" aria-label="${i >= S.open ? 'Buy plot' : p ? G.CROPS[p.crop].name : 'Empty plot'}">${plotSvg(i)}</g>`).join('')}<g id="pairs" pointer-events="none">${UI.pairSvg(plotPos)}</g>
@@ -263,7 +266,7 @@
   let keys = [], fresh = -1; const pets = {};
 
   /* She walks to the bed she is tending. `depth` is the row of beds drawn in front of her, -1 on the lane. */
-  const PATH_Y = 540, POSES = { plant: 900, water: 1000, harvest: 800 };
+  const PATH_Y = 540, POST_EDGE = 74, POSES = { plant: 900, water: 1000, harvest: 800 };
   let girlX = 200, girlY = PATH_Y, depth = -1, arriveT, poseT, idleT;
   const standAt = () => `translate(${girlX}px,${girlY}px)`;
   const face = k => $('girl').querySelector('.turn').setAttribute('transform', `scale(${k},1)`);
@@ -283,6 +286,7 @@
   // returns how many seconds the walk takes
   function walk(x, row, pose) {
     const g = $('girl'); if (!g) return 0;
+    x = Math.max(POST_EDGE, x); // the mailbox stands at the left end of the lane
     const y = row < 0 ? PATH_Y : plotPos(row * 4)[1] - 34, far = Math.hypot(x - girlX, y - girlY);
     const secs = calm.matches || far < 2 ? 0 : Math.min(.55, .16 + far / 800);
     clearTimeout(arriveT); clearTimeout(poseT); clearTimeout(idleT);
@@ -312,14 +316,16 @@
     sortIn(g, m.y);
   }
   // the bunny and chicken stay close to their own little houses
+  // animals stay clear of the mailbox, which stands at the front left
+  const byPost = p => (p.y > 446 && p.x < 96 ? { ...p, x: 96 } : p);
   function nearHome(kind) {
     const d = G.HOMES[kind], h = d && S.field.items.find(it => it.id === d.id); if (!h || h.y > 470) return null;
-    return { x: clamp(h.x + (Math.random() - .5) * 120, 40, 356), y: clamp(h.y + 8 + Math.random() * 26, 400, 482), f: h.x < 200 ? 0 : 1 };
+    return byPost({ x: clamp(h.x + (Math.random() - .5) * 120, 68, 356), y: clamp(h.y + 8 + Math.random() * 26, 400, 482), f: h.x < 200 ? 0 : 1 });
   }
   function wander() {
     if (screen !== 'farm' || edit || document.hidden || !S.animals.length) return;
     const a = S.animals[Math.floor(Math.random() * S.animals.length)], el = document.querySelector(`[data-pet=${a.kind}]`), m = pets[a.kind]; if (!el) return;
-    const { x, y } = nearHome(a.kind) || { x: clamp(m.x + (Math.random() - .5) * 130, 46, 350), y: clamp(m.y + (Math.random() - .5) * 50, 400, 474) };
+    const { x, y } = nearHome(a.kind) || byPost({ x: clamp(m.x + (Math.random() - .5) * 130, 68, 350), y: clamp(m.y + (Math.random() - .5) * 50, 400, 474) });
     m.f = x < m.x ? 1 : 0; m.x = x; m.y = y; sortIn(el, y); el.getBoundingClientRect();
     el.querySelector('.face').setAttribute('transform', `scale(${m.f ? -.8 : .8},.8)`);
     el.classList.add('walking'); el.style.transform = `translate(${x}px,${y}px)`; setTimeout(() => el.classList.remove('walking'), 1600);
@@ -549,7 +555,7 @@
     const b = e.target.closest('[data-act]'); if (!b || (edit && b.closest('#scene'))) return;
     ACT[b.dataset.act](b.dataset.v, b);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const b = document.querySelector('#sheet .card .acts .btn:last-child'); if (b) b.click(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.target.closest('.card.desk')) { const b = document.querySelector('#sheet .card .acts .btn:last-child'); if (b) b.click(); } });
 
   /* ---------- touching the scene: tap, swipe over beds, drag decor ---------- */
   let g = null;
@@ -600,6 +606,7 @@
       gifts();
     }
     const came = G.visit(S, now()); if (came) save();
+    UI.mail();
     const d = S.animals.map(a => +G.giftReady(a, now())).join('') + Object.keys(G.NEIGHBORS).map(w => +G.canGive(S, w)).join(''); if ((d !== dots || came) && !pressing) { dots = d; nav(); hud(); }
     if (pressing) return; // redrawing under a finger would swallow the tap
     if (SCREENS[screen] && UI.stale && UI.stale()) draw();
@@ -611,7 +618,7 @@
   setInterval(() => { if (!document.hidden) tick(); }, 1000);
   setInterval(() => { if (!document.hidden) { S.savedAt = now(); save(); } }, 20000);
   setInterval(wander, 2600);
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (document.activeElement.tagName !== 'INPUT') draw(); }, 80); });
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) draw(); }, 80); });
 
   // Android calls these: screen edges, and the back button (returns true if the game used it)
   window.setInsets = (t, b) => { document.documentElement.style.setProperty('--sat', t + 'px'); document.documentElement.style.setProperty('--sab', b + 'px'); if (!sheetName) draw(); };
@@ -622,8 +629,9 @@
   function boot() {
     flushPlants(); if (G.visit(S, now())) save(); all();
     if (!S.farm) sheet('welcome'); else soon();
+    UI.mail();
   }
   window.UI = Object.assign(window.UI || {}, { S, G, A, IC, $, now, esc, price, time, level, play, toast, rise, petals, shower, sparkles, fly, coinsFrom, toCafe, navIcon, mid, temp, div, rand, calm,
-    save, flush, hud, nav, sheet, draw, all, frame, soon, levelled, short, nameOf, amount, wearPic, val, clamp, swatch, SHEETS, ACT, SCREENS, hooks, boot, plotPos,
+    save, flush, hud, nav, sheet, draw, all, frame, soon, pending, levelled, short, nameOf, amount, wearPic, val, clamp, swatch, SHEETS, ACT, SCREENS, hooks, boot, plotPos,
     state: () => ({ screen, sheetName, sheetArg, edit, pressing }), redrawPlot });
 })();

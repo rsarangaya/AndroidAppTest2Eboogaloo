@@ -19,9 +19,12 @@ The game is in `app/src/main/assets`:
 | `treats.js` | Treats and the café room |
 | `ui.js`, `style.css` | Screens and touch controls |
 | `cafe.js`, `neighbors.js`, `flowers.js` | Cooking, conversations and breeding screens |
+| `letters.js`, `mailbox.js`, `mailart.js` | The mailbox: the letters and their rules, the screens, and the pictures |
 | `boot.js` | Starts the game |
 
-`MainActivity.java` shows the game full screen and stores the save.
+`MainActivity.java` shows the game full screen, stores the save and copies letter codes.
+
+The handwriting on the letters is Patrick Hand, under the SIL Open Font License (`hand-LICENSE.txt`).
 
 - Test the rules: `node --test 'tests/*.test.js'`
 - Play it through in a browser (needs Playwright): `node tests/playthrough.js`

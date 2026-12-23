@@ -74,7 +74,7 @@ const NEW_LOOK = { skin: 2, hair: 'curtain', hairColor: 0, glasses: 'round', gla
 const oldSave = look => JSON.stringify({ v: 4, coins: 77, xp: 30, look, owned: ['sundress', 'overalls', 'mary', 'bow', 'boots'], basket: { tulip: { n: 2, v: 44 } }, room: { wall: 'daisies', floor: 'oak', walls: ['stripes', 'daisies'], floors: ['oak'], store: { bear: 1 }, items: [{ id: 'bed', x: 1, y: 2 }] } });
 test('a new game starts with the new character, who still owns the old clothes', () => {
   const s = G.newGame();
-  assert.equal(s.v, 6); assert.deepEqual(s.look, NEW_LOOK);
+  assert.equal(s.v, 7); assert.deepEqual(s.look, NEW_LOOK);
   assert.deepEqual([...s.owned].sort(), ['blazer', 'bow', 'mary', 'overalls', 'sundress']);
 });
 test('the untouched old starting look becomes the new one', () => {
@@ -132,7 +132,7 @@ const v5 = () => ({ v: 5, name: 'A', farm: 'B', coins: 812, xp: 1200, seen: 7, o
 test('a version 5 save keeps everything, scales what is growing and drops orders', () => {
   const old = v5(), s = G.loadGame(JSON.stringify(old));
   for (const k of ['name', 'farm', 'coins', 'seen', 'open', 'lastSeed', 'basket', 'animals', 'owned', 'room', 'field', 'yard']) assert.deepEqual(s[k], old[k], k);
-  assert.equal(s.v, 6); assert.equal(s.orders, undefined); assert.equal(G.levelOf(s.xp), 7); assert.ok(s.xp >= G.LEVELS[6] && s.xp < G.LEVELS[7]);
+  assert.equal(s.v, 7); assert.equal(s.orders, undefined); assert.equal(G.levelOf(s.xp), 7); assert.ok(s.xp >= G.LEVELS[6] && s.xp < G.LEVELS[7]);
   // as far along as before under the new grow times
   s.plots.slice(0, 5).forEach((p, i) => {
     if (!old.plots[i]) return assert.equal(p, null);
