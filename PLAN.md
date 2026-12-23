@@ -12,7 +12,7 @@ The planner writes the milestone here, the builder builds it, and the planner re
 - She always has something small she can afford and something bigger to save for.
 - A tap works at once. Animation decorates an action and never delays or blocks it.
 
-## Milestone 4: progression
+## Milestone 4: progression (done)
 
 **Aim:** start with enough for one or two small treats, then earn the rest. Small things take minutes, nice things a day, and the best things several days.
 
@@ -74,7 +74,7 @@ Three requests sit at the top of the Market, such as "4 tulips and 1 egg".
 
 If the numbers miss, adjust XP thresholds and shop prices first, crop prices last, and update the tables here.
 
-## Milestone 5: animation
+## Milestone 5: animation (done)
 
 **Rules:** the game state changes the moment she taps; motion plays on top. Swiping across many beds must stay smooth. Animate only `transform` and `opacity`. Respect reduced motion. Clean up every temporary element.
 
