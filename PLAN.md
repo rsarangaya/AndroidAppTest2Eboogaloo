@@ -101,7 +101,7 @@ If the numbers miss, adjust XP thresholds and shop prices first, crop prices las
 ### Quiet background life
 Falling petals near blossom trees, one or two butterflies by day, fireflies at night, chimney smoke, animals blinking, and the chicken pecking now and then. Keep it sparse.
 
-## Milestone 6: new starting character
+## Milestone 6: new starting character (done)
 
 **Aim:** a more distinctive starting character in the same cute chibi style. Everything new is free and can be changed in the closet.
 
