@@ -226,7 +226,7 @@ Tulips and roses come in eight colors each. She can buy pink, yellow and sky see
 - Seeds for a new color cost its sale price less a profit that grows with the square root of the price multiple, so a rainbow tulip costs 79 and sells for 110.
 - The first strawberries of a new game start three quarters grown, and a known mix has a 30 percent chance of one extra flower.
 
-## Milestone 10: the mailbox
+## Milestone 10: the mailbox (done)
 
 **Aim:** something new and personal every day, even on a day she only opens the game for a minute.
 

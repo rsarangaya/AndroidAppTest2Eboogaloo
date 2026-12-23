@@ -14,15 +14,18 @@ What works today. What comes next is in [PLAN.md](PLAN.md).
 | 7. The café | Replaces the market: six recipes made by hand with stirring, pouring, decorating and arranging |
 | 8. Neighbors | Poppy and Waffles, with wishes, six heart scenes each and presents money can't buy |
 | 9. Flower breeding | Eight colors of tulips and roses, a flower album, vases, shorter waits, less watering |
+| 10. The mailbox | A letter a day from neighbors, animals and Juniper the goose, 12 postcards, little favors, a private writing desk and letter codes |
 
-## In progress
-Milestone 10: the mailbox, with daily letters and a private writing desk. Later ideas are in the plan.
+## Next
+Nothing is in progress. Ideas are under "Later" in the plan.
 
 ## Pace, from the simulated player
 Five visits a day, cooking and granting wishes: level 3 after 15 minutes, level 5 after a day, level 12 after about 11 days. Poppy's first heart comes in the first session and the last hearts around day 10. All flower colors are found by about day 11. The whole shop takes about 11 days of late-game income.
 
 ## Known weak spots
 - After the last hearts, neighbors only have wishes and greetings. More scenes, recipes or neighbors come next.
+- Written letters last about two months. After that, short notes repeat.
+- Private letters are only in the game's save, so clearing the app's storage erases them.
 - Cooking the same recipe plays the same way each time.
 
 ## Tested

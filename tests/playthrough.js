@@ -642,6 +642,7 @@ SCENARIOS.letters = async t => {
   await snap('welcome-replied');
   // back goes to the mail, then to the farm
   assert.equal(await p.evaluate(() => goBack()), true); await run(400); assert.equal(await sheetTitle(), 'Your mail'); assert.equal(await count('.kept'), 1);
+  await settle(); // the mail is still sliding up
   await act('fav', s.mail.inbox[0].id); assert.equal((await st()).mail.inbox[0].fav, true);
   assert.equal(await p.evaluate(() => goBack()), true); await run(400); assert.equal(await sheetTitle(), null);
   await p.reload(); await p.evaluate(() => setInsets(36, 20)); await run(1500);
