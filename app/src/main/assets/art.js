@@ -144,6 +144,27 @@
       P('M-19,0 V-40 C-19,-62 19,-62 19,-40 V0Z', p.door, st(mix(p.door, '#8A5F66', .25))) + heart(0, -36, 7, '#FFF') + C(12, -20, 2.6, '#E8B96C') + R(-25, -3, 50, 7, 3.5, '#EBDCCB') + win(-48, -46) + win(48, -46);
   }
 
+  /* ---------- farm buildings ---------- */
+  const trim = (d, w = 4) => L(d, '#FFFDF9', w);
+  const hay = () => shadow(26, 5) + R(-26, -30, 52, 30, 8, '#F6DDA0', st('#E3C074')) + L('M-20,-22 h13 M-2,-24 h16 M-16,-13 h20 M8,-14 h12 M-19,-6 h12 M0,-6 h15', '#E3C074', 1.8) + L('M-10,-30 V0 M11,-30 V0', PD, 2.6);
+  const farm = {
+    hay,
+    // about 170 wide, stands on 0,0
+    barn: () => shadow(98, 9) +
+      R(66, -150, 38, 150, 6, '#FFF6EA', st(WD)) + L('M67,-118 H103 M67,-84 H103 M67,-50 H103 M67,-18 H103', WD, 2) + P('M63,-148 C63,-182 107,-182 107,-148Z', '#F5A9BC', st('#EA90A7')) + C(85, -174, 3.4, '#FFE2A0') +
+      P('M-78,0 V-84 L-56,-128 L0,-158 L56,-128 L78,-84 V0Z', '#F7B3C3') + L('M-58,-4 V-110 M-39,-4 V-128 M39,-4 V-128 M58,-4 V-110 M-20,-70 V-140 M20,-70 V-140', '#EFA0B4', 1.8) +
+      L('M-86,-80 L-60,-131 L0,-164 L60,-131 L86,-80', '#D9B79A', 11) + L('M-86,-84 L-61,-134 L0,-168 L61,-134 L86,-84', '#E9CDB3', 4) + trim('M-76,-2 V-80 M76,-2 V-80 M-74,-78 H74') +
+      R(-19, -130, 38, 38, 8, '#8E6A62') + P('M-17,-94 V-106 Q-10,-116 -2,-108 Q6,-118 17,-106 V-94Z', '#F6DDA0') + L('M-9,-98 l3,-8 M2,-97 l-2,-9 M9,-98 l3,-7', '#E3C074', 1.6) + `<rect x="-19" y="-130" width="38" height="38" rx="8" fill="none" stroke="#FFFDF9" stroke-width="4"/>` + heart(0, -141, 6, '#FFFDF9') +
+      R(-35, -66, 70, 66, 3, '#EE9DB3') + trim('M-34,-65 H34 V-1 H-34Z M0,-65 V-1', 4) + trim('M-32,-62 L-2,-4 M-2,-62 L-32,-4 M32,-62 L2,-4 M2,-62 L32,-4', 3) + [-56, 56].map(x => `<rect class="pane" x="${x - 9}" y="-58" width="18" height="20" rx="4" stroke="#FFFDF9" stroke-width="3"/>`).join(''),
+    windmill: () => shadow(24, 5) + P('M-19,0 L-11,-92 H11 L19,0Z', '#FFF6EA', st(WD)) + L('M-14,-60 H14 M-16,-30 H16', WD, 2) + P('M-7,0 V-17 Q0,-26 7,-17 V0Z', '#F5A9BC') + P('M-15,-90 Q0,-116 15,-90Z', '#F5A9BC', st('#EA90A7')) +
+      `<g transform="translate(0,-88)"><g class="sails">${[0, 90, 180, 270].map(a => T(`rotate(${a})`, L('M0,0 V-52', WOD, 3) + R(0, -52, 15, 38, 3, '#FFFDF9', st(PK)) + L('M0,-40 H15 M0,-27 H15 M7.500,-52 V-14', PK, 1.4))).join('')}</g></g>` + C(0, -88, 5, '#FFE2A0'),
+    trough: () => shadow(26, 4) + E(0, -17, 25, 5, '#BFE2EC') + P('M-27,-18 L-23,0 H23 L27,-18 Q0,-9 -27,-18Z', WO, st(WOD)) + E(0, -18, 26, 5.5, '#BFE2EC', st(WOD)),
+    barrow: () => shadow(24, 4) + L('M14,-14 L36,-22 M10,-8 L16,0', WOD, 3.4) + E(-4, -26, 19, 8, '#9CCB9A') + T('translate(-12,-22) scale(.5)', ripe.radish(h => h)) + T('translate(5,-22) scale(.5)', ripe.carrot(h => h)) + P('M-27,-25 H21 L13,-8 H-14Z', PK, st(PD)) + C(-19, -6, 6.4, '#FFFDF9', st(WOD)) + C(-19, -6, 2, WOD),
+    can: () => shadow(9, 2) + P('M-8,0 V-17 L-5,-22 V-27 H5 V-22 L8,-17 V0Z', '#EDE6EA', st('#D5C8CF')) + L('M-8,-9 H8', PK, 3),
+    // post-and-rail fence from x0 to x1, standing on y
+    rail: (x0, x1, y) => { let o = L(`M${x0},${y - 23} H${x1} M${x0},${y - 10} H${x1}`, '#E6D0BA', 7) + L(`M${x0},${y - 24} H${x1} M${x0},${y - 11} H${x1}`, '#FFFBF4', 5); for (let x = x0; x <= x1; x += 40) o += R(x - 4.5, y - 34, 9, 35, 3.5, '#FFFBF4', st('#E6D0BA')); return o; },
+  };
+
   /* ---------- interface icons, 24x24 ---------- */
   const I = (s) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`;
   const s2 = 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"';
@@ -171,5 +192,5 @@
     item: id => { const i = ITEMS[id]; return svg(-i.w / 2 - 4, -i.h - 4, i.w + 8, i.h + 10, i.art(), 'th'); },
     any: id => ripe[id] ? thumb.crop(id) : thumb.good(id),
   };
-  window.Art = { P, C, E, R, L, T, mix, heart, flower, bow, shadow, crop, animals, goods, ITEMS, WALLS, FLOORS, PAINTS, house, ICONS, svg, thumb };
+  window.Art = { P, C, E, R, L, T, mix, heart, flower, bow, shadow, crop, animals, goods, ITEMS, WALLS, FLOORS, PAINTS, house, farm, ICONS, svg, thumb };
 })();

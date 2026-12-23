@@ -90,14 +90,14 @@
 
   function newGame() {
     return {
-      v: 1, name: '', farm: '', coins: 60, xp: 0, sound: true, lastSeed: 'radish',
+      v: 2, name: '', farm: '', coins: 60, xp: 0, sound: true, lastSeed: 'radish',
       open: START_PLOTS, plots: Array(MAX_PLOTS).fill(null), basket: {}, animals: [newAnimal('bunny')],
       look: { skin: 1, hair: 'long', hairColor: 0, glasses: 'round', glassesColor: 0, outfit: 'sundress', outfitColor: 0, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 },
       owned: ['sundress', 'overalls', 'mary', 'bow'],
       room: { wall: 'stripes', floor: 'oak', walls: ['stripes'], floors: ['oak'], store: {}, items: [
         { id: 'window', x: 285, y: 330 }, { id: 'rugRound', x: 215, y: 660 }, { id: 'bed', x: 105, y: 570 }, { id: 'plant', x: 340, y: 515 } ] },
       yard: { paint: 0, store: {}, items: [
-        { id: 'cherry', x: 338, y: 318 }, { id: 'fence', x: 262, y: 338 }, { id: 'fence', x: 330, y: 338 }, { id: 'mailbox', x: 214, y: 352 } ] },
+        { id: 'cherry', x: 330, y: 418 }, { id: 'fence', x: 296, y: 440 }, { id: 'fence', x: 366, y: 440 }, { id: 'mailbox', x: 236, y: 462 }, { id: 'flowers', x: 60, y: 500 } ] },
     };
   }
 
@@ -111,6 +111,8 @@
     out.room = Object.assign(newGame().room, s.room);
     out.yard = Object.assign(newGame().yard, s.yard);
     out.plots = Array.from({ length: MAX_PLOTS }, (_, i) => { const p = (s.plots || [])[i]; return p && CROPS[p.crop] ? p : null; });
+    // v1 had the garden and the crops on one screen; the garden now has its own, with the house lower down
+    if (s.v < 2) { out.yard.items.forEach(it => { it.y += 100; }); out.v = 2; }
     return out;
   }
 

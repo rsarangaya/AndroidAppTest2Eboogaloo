@@ -29,7 +29,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rose); outl
 .space { flex: 1; }
 .coins { font-weight: 600; font-variant-numeric: tabular-nums; }
 .round { width: 44px; justify-content: center; padding: 0; }
-#deco { position: absolute; right: 0; top: 54px; color: var(--rose); font-weight: 600; }
+#deco { position: absolute; right: 0; top: 58px; color: var(--rose); font-weight: 600; }
+
+#door { position: absolute; left: 0; top: 58px; color: var(--rose); font-weight: 600; }
 
 /* bottom bar */
 #nav { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--nav) + var(--sab)); padding: 0 6px var(--sab); background: var(--cream); display: flex; border-radius: 24px 24px 0 0; box-shadow: 0 -2px 0 var(--line); }
@@ -101,6 +103,7 @@ input { width: 100%; height: 50px; border: 2.5px solid var(--line); border-radiu
 .animal { transition: transform 1.6s ease-in-out; } .walking .hop { animation: hop .4s ease-in-out infinite; }
 .girl { transition: transform .5s ease-in-out; } .girl .bob, .idle { animation: bob 2.6s ease-in-out infinite; }
 .blink { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.sails { animation: spin 16s linear infinite; }
 .ripe { animation: sway 2.4s ease-in-out infinite; } .bubble { animation: float 1.8s ease-in-out infinite; }
 .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 1.6s ease-in-out infinite; }
 .pop { animation: pop .34s cubic-bezier(.3,1.700,.5,1); }
@@ -113,7 +116,7 @@ input { width: 100%; height: 50px; border: 2.5px solid var(--line); border-radiu
 .petal { position: absolute; width: 12px; height: 12px; border-radius: 80% 0 80% 20%; animation: burst .8s ease-out forwards; }
 #toast { position: absolute; left: 50%; top: calc(var(--sat) + 118px); transform: translate(-50%,-12px); background: var(--cocoa); color: #fff; border-radius: 22px; padding: 10px 18px; opacity: 0; transition: .25s; pointer-events: none; max-width: 86%; text-align: center; } #toast.on { opacity: 1; transform: translate(-50%,0); }
 
-@keyframes fade { from { opacity: 0 } } @keyframes up { from { transform: translateY(60%) } }
+@keyframes spin { to { transform: rotate(360deg) } } @keyframes fade { from { opacity: 0 } } @keyframes up { from { transform: translateY(60%) } }
 @keyframes hop { 50% { transform: translateY(-7px) } } @keyframes bob { 50% { transform: translateY(-2.500px) } }
 @keyframes blink { 0%,94%,100% { transform: scaleY(1) } 97% { transform: scaleY(.1) } }
 @keyframes sway { 0%,100% { transform: rotate(-2.500deg) } 50% { transform: rotate(2.500deg) } } @keyframes float { 50% { transform: translateY(-4px) } }

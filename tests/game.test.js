@@ -40,3 +40,8 @@ test('saves survive a round trip, missing fields and junk', () => {
   assert.equal(G.loadGame('{"v":1,"coins":7}').animals.length, 1);
   assert.equal(G.loadGame('oops').coins, 60); assert.equal(G.loadGame(null).coins, 60);
 });
+test('older saves keep their garden, moved to the new screen once', () => {
+  const old = '{"v":1,"coins":7,"yard":{"paint":2,"store":{},"items":[{"id":"pond","x":300,"y":400}]}}';
+  const s = G.loadGame(old); assert.deepEqual(s.yard.items, [{ id: 'pond', x: 300, y: 500 }]); assert.equal(s.yard.paint, 2);
+  assert.equal(G.loadGame(JSON.stringify(s)).yard.items[0].y, 500);
+});

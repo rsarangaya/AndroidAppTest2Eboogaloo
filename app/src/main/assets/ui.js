@@ -51,20 +51,20 @@
     $('hud').hidden = !!edit;
     $('hud').innerHTML = `<div class="pill farm"><b>${esc(S.farm || 'My farm')}</b><div class="lvl">Level ${l}<div class="bar"><i style="width:${G.levelProgress(S.xp) * 100}%"></i></div></div></div><div class="space"></div>
       <div class="pill coins">${IC.coin}${S.coins}</div><button class="pill round" data-act="sheet" data-v="settings" aria-label="Settings">${IC.gear}</button>` +
-      (screen !== 'closet' ? `<button id="deco" class="pill" data-act="edit">${IC.brush}Decorate</button>` : '');
+      (screen === 'yard' || screen === 'home' ? `<button id="deco" class="pill" data-act="edit">${IC.brush}Decorate</button><button id="door" class="pill" data-act="go" data-v="${screen === 'yard' ? 'home' : 'yard'}">${screen === 'yard' ? IC.house + 'Go inside' : IC.farm + 'Garden'}</button>` : '');
   }
   function nav() {
     const n = Object.values(S.basket).reduce((t, b) => t + b.n, 0), gifts = S.animals.filter(a => G.giftReady(a, now())).length;
-    const b = (id, icon, label, act, dot) => `<button data-act="${act}" data-v="${id}" class="${screen === id && !sheetName || sheetName === id ? 'on' : ''}">${icon}${label}${dot ? `<span class="dot">${dot}</span>` : ''}</button>`;
+    const b = (id, icon, label, act, dot) => `<button data-act="${act}" data-v="${id}" class="${(screen === id || id === 'yard' && screen === 'home') && !sheetName || sheetName === id ? 'on' : ''}">${icon}${label}${dot ? `<span class="dot">${dot}</span>` : ''}</button>`;
     $('nav').hidden = !!edit;
-    $('nav').innerHTML = b('farm', IC.farm, 'Farm', 'go') + b('home', IC.house, 'House', 'go') + b('closet', IC.closet, 'Closet', 'go') + b('animals', IC.paw, 'Animals', 'sheet', gifts) + b('market', IC.basket, 'Market', 'sheet', n);
+    $('nav').innerHTML = b('farm', IC.farm, 'Farm', 'go') + b('yard', IC.house, 'House', 'go') + b('closet', IC.closet, 'Closet', 'go') + b('animals', IC.paw, 'Animals', 'sheet', gifts) + b('market', IC.basket, 'Market', 'sheet', n);
   }
 
   /* ---------- scenes: a 400 x 800 world, standing on the bottom of the screen ---------- */
   const H = 800;
   function frame(inner, cls = '') {
     const r = $('stage').getBoundingClientRect(), h = 400 * r.height / r.width, tall = h >= H, w = tall ? 400 : H * r.width / r.height;
-    $('stage').innerHTML = `<svg id="scene" class="${cls}" viewBox="${tall ? `0 ${H - h} 400 ${h}` : `${(400 - w) / 2} 0 ${w} ${H}`}" role="img" aria-label="${screen === 'home' ? 'Inside the house' : 'The farm'}">${inner}</svg>`;
+    $('stage').innerHTML = `<svg id="scene" class="${cls}" viewBox="${tall ? `0 ${H - h} 400 ${h}` : `${(400 - w) / 2} 0 ${w} ${H}`}" role="img" aria-label="${screen === 'home' ? 'Inside the house' : screen === 'yard' ? 'The garden' : 'The farm'}">${inner}</svg>`;
   }
   function world(e) { const m = $('scene').getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; }
 
@@ -76,20 +76,24 @@
   }
   const sorted = (items, want) => items.map((it, i) => [it, i]).filter(p => want(layer(p[0].id))).sort((a, b) => a[0].y - b[0].y);
 
-  const plotPos = i => [56 + 96 * (i % 4), 592 + 80 * Math.floor(i / 4)];
+  const plotPos = i => [59 + 94 * (i % 4), 594 + 82 * Math.floor(i / 4)];
   const thirsty = p => p && !G.isRipe(p) && p.water < .5;
   const plotKey = p => p ? [p.crop, G.stage(p), Math.round(p.health / 4), Math.ceil(p.water * 4), thirsty(p)].join() : 'x';
   function plotSvg(i) {
     const p = S.plots[i], { P, E, R, L, C } = A;
-    if (i >= S.open) return i === S.open ? R(-42, -24, 84, 48, 17, '#FFF9F2', 'opacity=".55" stroke="#FFF9F2" stroke-width="2" stroke-dasharray="5 6"') + `<svg x="-11" y="-20" width="20" height="20" viewBox="0 0 24 24">${IC.coin}</svg><text y="16" text-anchor="middle" font-size="15" font-weight="600" fill="#63434A">${G.PLOT_PRICES[i - G.START_PLOTS]}</text>` : '';
-    const wet = p && !G.isRipe(p) ? p.water : p ? .5 : 0, soil = A.mix('#DDBE9F', '#AD8469', Math.min(1, wet * 1.3));
-    let s = R(-44, -22, 88, 50, 18, '#C9A486') + R(-44, -26, 88, 49, 18, soil) + L('M-28,-13 h17 M4,-15 h20 M-20,12 h22 M14,9 h16', A.mix(soil, '#8A5F4A', .22), 2.6);
-    if (!p) return s + L('M-6,0 h12 M0,-6 v12', '#FFF9F2', 3.4, 'opacity=".85"');
+    // beds she hasn't bought yet are still wild grass
+    if (i >= S.open) return R(-47.5, -41.5, 95.5, 83.5, 0, '#C2E2B2') + [[-28, -14], [24, -20], [-14, 24], [30, 20]].map(([x, y], k) => (k + i) % 3 ? L(`M${x},${y} q-1,-6 -5,-8 M${x},${y} v-10 M${x},${y} q1,-6 5,-8`, '#9FCB95', 2) : A.flower(x, y, 3, '#FFF')).join('') +
+      (i === S.open ? R(-30, -17, 60, 34, 17, '#FFF9F2') + `<svg x="-25" y="-10" width="20" height="20" viewBox="0 0 24 24">${IC.coin}</svg><text x="10" y="5.500" text-anchor="middle" font-size="15" font-weight="600" fill="#63434A">${G.PLOT_PRICES[i - G.START_PLOTS]}</text>` : '');
+    const wet = p && !G.isRipe(p) ? p.water : p ? .5 : 0, soil = A.mix('#DDBE9F', '#AD8469', Math.min(1, wet * 1.3)), deep = A.mix(soil, '#8A5F4A', .26), lite = A.mix(soil, '#FFF3E2', .2);
+    // plowed ridges
+    let s = R(-45, -39, 90, 78, 10, deep) + [-37, -12, 13].map(y => R(-45, y, 90, 22, 10, soil) + L(`M-36,${y + 5} H36`, lite, 2.4)).join('');
+    if (!p) return s + L('M-6,0 h12 M0,-6 v12', '#FFF9F2', 3.6);
     const st = G.stage(p);
-    if (p.health < 45 && !p.water && st < 3) s += L('M-34,2 l7,4 l-3,6 M26,-4 l6,5 l5,-1', '#A9866C', 1.6);
-    s += `<g transform="translate(0,8)">${E(0, 1, 16, 4, A.mix(soil, '#8A5F4A', .25))}<g class="${st === 3 ? 'ripe' : ''}">${A.crop(p.crop, st, p.health)}</g></g>`;
-    if (st === 3) s += [[-26, -42], [27, -30], [22, -52]].map((q, k) => `<g transform="translate(${q[0]},${q[1]})"><path class="twinkle" style="animation-delay:${k * .5}s" d="M0,-6 L1.600,-1.600 6,0 1.600,1.600 0,6 -1.600,1.600 -6,0 -1.600,-1.600Z" fill="#FFF4C2" stroke="#F3CF7C" stroke-width=".8"/></g>`).join('');
-    else if (thirsty(p)) s += `<g class="bubble">${C(27, -32, 13, '#FFFFFF')}${C(18, -18, 3, '#FFFFFF')}${P('M27,-41 C31,-35 33,-33 33,-30 A6,6 0 0 1 21,-30 C21,-33 23,-35 27,-41Z', p.water ? '#A9D6EA' : '#7FBFE0')}</g>`;
+    if (p.health < 45 && !p.water && st < 3) s += L('M-36,-2 l7,4 l-3,6 M26,-6 l6,5 l5,-1 M-6,24 l6,3 l5,-3', '#A9866C', 1.6);
+    const one = A.crop(p.crop, st, p.health);
+    s += `<g class="${st === 3 ? 'ripe' : ''}">${[[-30, -13], [0, -15], [30, -13], [-30, 25], [0, 23], [30, 25]].map(q => `<g transform="translate(${q[0]},${q[1]}) scale(.54)">${E(0, 1, 18, 5, deep)}${one}</g>`).join('')}</g>`;
+    if (st === 3) s += [[-38, -34], [38, -30], [14, 2]].map((q, k) => `<g transform="translate(${q[0]},${q[1]})"><path class="twinkle" style="animation-delay:${k * .5}s" d="M0,-6 L1.600,-1.600 6,0 1.600,1.600 0,6 -1.600,1.600 -6,0 -1.600,-1.600Z" fill="#FFF4C2" stroke="#F3CF7C" stroke-width=".8"/></g>`).join('');
+    else if (thirsty(p)) s += `<g class="bubble">${C(27, -30, 13, '#FFFFFF')}${C(16, -17, 3, '#FFFFFF')}${P('M27,-41 C31,-35 33,-33 33,-30 A6,6 0 0 1 21,-30 C21,-33 23,-35 27,-41Z', p.water ? '#A9D6EA' : '#7FBFE0')}</g>`;
     return s;
   }
 
@@ -101,33 +105,59 @@
     if (h < 17) return { a: '#C4E6F4', b: '#FFF3EC', sun: '#FFEBB0' };
     return { a: '#F7BFCB', b: '#FFE4C9', sun: '#FFD9A0' };
   }
+  const cloud = (x, y, s, d, dim) => { const { C, R } = A; return `<g class="cloud" style="animation-delay:${d}s"><g transform="translate(${x},${y}) scale(${s})" opacity="${dim ? .55 : .95}">${C(-20, 0, 15, '#FFF') + C(0, -9, 20, '#FFF') + C(22, 0, 16, '#FFF') + R(-34, 0, 72, 15, 7.5, '#FFF')}</g></g>`; };
+  function skySvg(k) {
+    const { C } = A;
+    return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.a}"/><stop offset="1" stop-color="${k.b}"/></linearGradient></defs>
+      <rect x="-600" y="-900" width="1600" height="1160" fill="${k.a}"/><rect x="-600" y="-60" width="1600" height="400" fill="url(#sky)"/>
+      ${C(200, 66, 25, k.sun)}${C(200, 66, 38, k.sun, 'opacity=".3"')}${k.night ? [[60, 40], [120, 90], [250, 30], [262, 112], [380, 30], [24, 110], [150, 130]].map(q => C(q[0], q[1], 1.8, '#FFF9E0')).join('') : ''}
+      ${cloud(90, 110, 1, -30, k.night)}${cloud(300, 150, .7, -8, k.night)}${cloud(200, 60, .8, -52, k.night)}`;
+  }
+  const dusk = k => k.night ? '<rect x="-600" y="-900" width="1600" height="1800" fill="#7C6FB0" opacity=".13" pointer-events="none"/>' : '';
+  const tufts = list => list.map(([x, y], i) => i % 3 ? A.L(`M${x},${y} q-1,-6 -5,-8 M${x},${y} v-10 M${x},${y} q1,-6 5,-8`, '#A3CF9A', 2) : A.flower(x, y, 2.8, '#FFF')).join('');
+
   function drawFarm() {
-    const { P, C, E, R, L } = A, k = sky();
-    const cloud = (x, y, s, d) => `<g class="cloud" style="animation-delay:${d}s"><g transform="translate(${x},${y}) scale(${s})" opacity="${k.night ? .55 : .95}">${C(-20, 0, 15, '#FFF') + C(0, -9, 20, '#FFF') + C(22, 0, 16, '#FFF') + R(-34, 0, 72, 15, 7.5, '#FFF')}</g></g>`;
-    const hedge = Array.from({ length: 26 }, (_, i) => C(-420 + i * 50, 246 + (i % 3) * 5, 30, i % 2 ? '#B5DBAC' : '#BFE1B4')).join('');
-    const tuft = [[30, 372], [150, 402], [372, 414], [300, 372], [48, 470], [196, 454], [352, 486], [236, 395]].map(([x, y], i) => i % 3 ? L(`M${x},${y} q-1,-6 -5,-8 M${x},${y} v-10 M${x},${y} q1,-6 5,-8`, '#A3CF9A', 2) : A.flower(x, y, 2.8, '#FFF')).join('');
-    let mids = `<g data-y="330" class="tap" data-act="go" data-v="home" transform="translate(108,330)">${A.house(S.yard.paint)}</g>`;
-    const list = sorted(S.yard.items, l => !l).map(([it, i]) => [it.y, itemSvg(it, i).replace('<g ', `<g data-y="${it.y}" `)]);
-    list.push([330, mids]); list.sort((a, b) => a[0] - b[0]);
-    frame(`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.a}"/><stop offset="1" stop-color="${k.b}"/></linearGradient></defs>
-      <rect x="-600" y="-900" width="1600" height="1160" fill="${k.a}"/><rect x="-600" y="-60" width="1600" height="330" fill="url(#sky)"/>
-      ${C(222, 66, 25, k.sun)}${C(222, 66, 38, k.sun, 'opacity=".3"')}${k.night ? [[60, 40], [120, 90], [210, 30], [262, 82], [380, 30], [24, 110], [170, 130]].map(q => C(q[0], q[1], 1.8, '#FFF9E0')).join('') : ''}
-      ${cloud(90, 100, 1, -30)}${cloud(300, 150, .7, -8)}${cloud(200, 60, .8, -52)}
-      <ellipse cx="60" cy="300" rx="260" ry="100" fill="#D3EBC6"/><ellipse cx="380" cy="300" rx="240" ry="84" fill="#CBE7BF"/>${hedge}
-      <rect x="-600" y="256" width="1600" height="700" fill="#C9E6BA"/>
-      ${P('M88,330 C86,390 150,420 160,520 H232 C224,420 130,400 128,330Z', '#F6E6D2')}<rect x="-600" y="504" width="1600" height="44" fill="#F6E6D2"/>
-      ${[[-10, 520], [50, 534], [120, 517], [250, 532], [310, 516], [388, 530]].map(q => E(q[0], q[1], 9, 3.4, '#EBD5BC')).join('')}${tuft}
-      ${sorted(S.yard.items, l => l === 'rug').map(p => itemSvg(...p)).join('')}
-      <g id="mid">${list.map(p => p[1]).join('')}</g>
-      <g id="girl" class="girl" style="pointer-events:none"><g class="bob"><g transform="scale(.56)">${Avatar.draw(S.look)}</g></g></g>
-      ${S.plots.map((p, i) => i <= S.open ? `<g class="tap plot" data-plot="${i}" transform="translate(${plotPos(i)})" role="button" aria-label="${i >= S.open ? 'Buy plot' : p ? G.CROPS[p.crop].name : 'Empty plot'}">${plotSvg(i)}</g>` : '').join('')}
-      ${k.night ? '<rect x="-600" y="-900" width="1600" height="1800" fill="#7C6FB0" opacity=".13" pointer-events="none"/>' : ''}`, k.night ? 'night' : '');
+    const { P, C, E, R, L, farm } = A, k = sky();
+    // far hills with rows of crops
+    const rows = (x, y, rx, ry, a, b) => { const id = 'h' + x; return `<clipPath id="${id}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/></clipPath><g clip-path="url(#${id})"><rect x="${x - rx}" y="${y - ry}" width="${rx * 2}" height="${ry * 2}" fill="${a}"/>${Array.from({ length: 15 }, (_, i) => L(`M${x + (i - 7) * 11},${y - ry} L${x + (i - 7) * 46},${y}`, b, 5)).join('')}</g>`; };
+    const at = (y, x, art, extra = '') => `<g data-y="${y}" transform="translate(${x},${y})" ${extra}>${art}</g>`;
+    frame(`${skySvg(k)}
+      ${E(-150, 300, 260, 110, '#D3EBC6')}${E(560, 300, 260, 116, '#D3EBC6')}${rows(330, 312, 190, 108, '#DCEFCB', '#C3E3B6')}${rows(60, 318, 220, 92, '#F6E3C6', '#EBCFA9')}
+      ${Array.from({ length: 34 }, (_, i) => C(-420 + i * 38, 296 + (i % 3) * 3, 15 + i % 2 * 4, i % 2 ? '#B5DBAC' : '#A9D3A0')).join('')}
+      <rect x="-600" y="300" width="1600" height="700" fill="#C9E6BA"/>
+      ${P('M66,330 C60,366 90,392 130,398 C200,410 240,440 232,486 H290 C300,430 250,392 190,380 C160,372 150,350 150,330Z', '#F3E0C8')}
+      ${farm.rail(-380, 780, 342)}
+      ${at(330, 344, `<g transform="scale(1.050)">${farm.windmill()}</g>`)}
+      <g class="tap" data-act="sheet" data-v="animals" role="button" aria-label="Barn" transform="translate(106,346) scale(1.060)">${farm.barn()}</g>
+      ${tufts([[30, 400], [176, 366], [376, 402], [300, 384], [60, 456], [186, 462], [330, 468], [250, 366]])}
+      <g id="mid">${at(364, 226, farm.hay())}${at(376, 262, `<g transform="scale(.9)">${farm.hay()}</g>`)}${at(358, 24, farm.can())}${at(366, 40, farm.can())}${at(404, 344, farm.trough())}</g>
+      <g pointer-events="none">${farm.rail(-380, 780, 492)}</g>
+      <rect x="-600" y="494" width="1600" height="54" fill="#F3E0C8"/>${[[-10, 512], [60, 534], [130, 508], [250, 536], [310, 508], [396, 530]].map(q => E(q[0], q[1], 9, 3.4, '#E6CEB2')).join('')}
+      <g transform="translate(350,520)">${farm.barrow()}</g>
+      <g id="girl" class="girl" style="pointer-events:none"><g class="bob"><g transform="scale(.53)">${Avatar.draw(S.look)}</g></g></g>
+      <rect x="-600" y="548" width="1600" height="500" fill="#B9DBA9"/>${R(8, 549, 384, 254, 12, '#A98268')}
+      ${S.plots.map((p, i) => `<g class="${i <= S.open ? 'tap ' : ''}plot" ${i <= S.open ? `data-plot="${i}" role="button"` : ''} transform="translate(${plotPos(i)})" aria-label="${i >= S.open ? 'Buy plot' : p ? G.CROPS[p.crop].name : 'Empty plot'}">${plotSvg(i)}</g>`).join('')}
+      ${dusk(k)}`, k.night ? 'night' : '');
     keys = S.plots.map(plotKey);
     girl(girlX, true);
-    S.animals.forEach((a, i) => { const m = pets[a.kind] || (pets[a.kind] = { x: 66 + (i * 83) % 280, y: 400 + (i * 37) % 80, f: i % 2 }); addAnimal(a, m); });
+    S.animals.forEach((a, i) => { const m = pets[a.kind] || (pets[a.kind] = { x: [70, 292, 176, 126, 236][i % 5], y: [440, 440, 420, 472, 470][i % 5], f: i % 2 }); addAnimal(a, m); });
+  }
+
+  // the cottage and its garden, all hers to decorate
+  function drawYard() {
+    const { P, C, E } = A, k = sky(), items = S.yard.items;
+    const hedge = Array.from({ length: 26 }, (_, i) => C(-420 + i * 50, 330 + (i % 3) * 5, 32, i % 2 ? '#B5DBAC' : '#BFE1B4')).join('');
+    const list = sorted(items, l => !l).map(p => [p[0].y, itemSvg(...p)]);
+    list.push([410, `<g class="tap" data-act="go" data-v="home" role="button" aria-label="Go inside" transform="translate(122,410) scale(1.220)">${A.house(S.yard.paint)}</g>`]);
+    if (!edit) list.push([640, `<g transform="translate(214,640)" class="tap" data-act="go" data-v="closet"><g class="idle"><g transform="scale(.66)">${Avatar.draw(S.look)}</g></g></g>`]);
+    list.sort((a, b) => a[0] - b[0]);
+    frame(`${skySvg(k)}${E(60, 380, 260, 100, '#D3EBC6')}${E(380, 380, 240, 88, '#CBE7BF')}${hedge}<rect x="-600" y="342" width="1600" height="700" fill="#C9E6BA"/>
+      ${P('M98,410 C96,500 176,540 170,640 C166,710 120,760 110,960 H220 C226,770 252,720 254,640 C256,530 150,490 146,410Z', '#F6E6D2')}
+      ${tufts([[30, 470], [290, 520], [372, 560], [52, 580], [330, 660], [40, 700], [290, 760], [376, 740], [96, 640]])}
+      ${sorted(items, l => l === 'rug').map(p => itemSvg(...p)).join('')}${list.map(p => p[1]).join('')}${dusk(k)}`, k.night ? 'night' : '');
   }
   let keys = [], girlX = 200; const pets = {};
-  function girl(x, still) { girlX = x; const g = $('girl'); if (!g) return; if (still) g.style.transition = 'none'; g.style.transform = `translate(${x}px,544px)`; if (still) { g.getBoundingClientRect(); g.style.transition = ''; } }
+  function girl(x, still) { girlX = x; const g = $('girl'); if (!g) return; if (still) g.style.transition = 'none'; g.style.transform = `translate(${x}px,540px)`; if (still) { g.getBoundingClientRect(); g.style.transition = ''; } }
   function sortIn(el, y) { el.dataset.y = y; const m = $('mid'); let n = [...m.children].find(c => c !== el && +c.dataset.y > y) || null; if (el.nextSibling !== n || el.parentNode !== m) m.insertBefore(el, n); }
   function giftBubble(a) { return G.giftReady(a, now()) ? `<g class="bubble">${A.C(8, -84, 17, '#FFF')}${A.C(6, -64, 3.500, '#FFF')}<g transform="translate(8,-73) scale(.55)">${A.goods[G.ANIMALS[a.kind].gift]()}</g></g>` : ''; }
   function addAnimal(a, m) {
@@ -137,9 +167,9 @@
     sortIn(g, m.y);
   }
   function wander() {
-    if (screen !== 'farm' || edit || document.hidden || !S.animals.length) return;
+    if (screen !== 'farm' || document.hidden || !S.animals.length) return;
     const a = S.animals[Math.floor(Math.random() * S.animals.length)], el = document.querySelector(`[data-pet=${a.kind}]`), m = pets[a.kind]; if (!el) return;
-    const x = Math.max(40, Math.min(360, m.x + (Math.random() - .5) * 130)), y = Math.max(380, Math.min(492, m.y + (Math.random() - .5) * 50));
+    const x = Math.max(46, Math.min(350, m.x + (Math.random() - .5) * 130)), y = Math.max(400, Math.min(474, m.y + (Math.random() - .5) * 50));
     m.f = x < m.x ? 1 : 0; m.x = x; m.y = y; sortIn(el, y); el.getBoundingClientRect();
     el.querySelector('.face').setAttribute('transform', `scale(${m.f ? -.8 : .8},.8)`);
     el.classList.add('walking'); el.style.transform = `translate(${x}px,${y}px)`; setTimeout(() => el.classList.remove('walking'), 1600);
@@ -170,7 +200,7 @@
     document.querySelector('.panel .strip').scrollLeft = sx; document.querySelector('.panel .tabs').scrollLeft = tx;
   }
 
-  function draw() { document.body.classList.toggle('editing', !!edit); if (screen === 'farm') drawFarm(); else if (screen === 'home') drawHome(); else drawCloset(); }
+  function draw() { document.body.classList.toggle('editing', !!edit); if (screen === 'farm') drawFarm(); else if (screen === 'home') drawHome(); else if (screen === 'yard') drawYard(); else drawCloset(); }
   function all() { hud(); nav(); tray(); draw(); }
 
   /* ---------- decorating ---------- */
@@ -182,7 +212,7 @@
     const sw = (id, on, own, d, act, pic) => `<button class="tile ${on ? 'on' : ''}" data-act="${act}" data-v="${id}"><div class="pic">${pic}</div>${d.name}${own ? '' : price(d.price)}</button>`;
     const swatch = (d, n) => `<svg class="th" viewBox="0 0 80 80"><defs>${d.p('sw' + n)}</defs><rect width="80" height="80" rx="16" fill="url(#sw${n})"/></svg>`;
     if (trayTab === 0) tiles = Object.entries(A.ITEMS).filter(([, d]) => d.in === (screen === 'home' ? 'room' : 'yard')).sort((a, b) => (p.store[b[0]] || 0) - (p.store[a[0]] || 0)).map(([id, d]) => `<button class="tile" data-act="add" data-v="${id}"><div class="pic">${A.thumb.item(id)}</div>${d.name}${p.store[id] ? `<small>${p.store[id]} to place</small>` : price(d.price)}</button>`).join('');
-    else if (screen === 'farm') tiles = A.PAINTS.map((d, i) => sw(i, S.yard.paint === i, true, d, 'paint', A.svg(-98, -180, 196, 190, A.house(i), 'th'))).join('');
+    else if (screen === 'yard') tiles = A.PAINTS.map((d, i) => sw(i, S.yard.paint === i, true, d, 'paint', A.svg(-98, -180, 196, 190, A.house(i), 'th'))).join('');
     else if (trayTab === 1) tiles = Object.entries(A.WALLS).map(([id, d]) => sw(id, S.room.wall === id, S.room.walls.includes(id), d, 'wall', swatch(d, id))).join('');
     else tiles = Object.entries(A.FLOORS).map(([id, d]) => sw(id, S.room.floor === id, S.room.floors.includes(id), d, 'floor', swatch(d, id))).join('');
     $('tray').innerHTML = `<div id="selbar">${sel >= 0 ? `<button class="btn plain small" data-act="flip">${IC.flip}Flip</button><button class="btn plain small" data-act="stow">${IC.box}Put away</button>` : `<div class="pill coins">${IC.coin}${S.coins}</div>`}</div>
@@ -193,7 +223,7 @@
   // keep things where they make sense: pictures on the wall, sofas on the floor, nothing on the crops
   function settle(it) {
     const d = A.ITEMS[it.id]; it.x = Math.round(clamp(it.x, 20, 380));
-    it.y = Math.round(screen === 'farm' ? clamp(it.y, 290, 545) : d.layer === 'wall' ? clamp(it.y, d.h + 60, 412) : clamp(it.y, 482, 792));
+    it.y = Math.round(screen === 'yard' ? clamp(it.y, 372, 792) : d.layer === 'wall' ? clamp(it.y, d.h + 60, 412) : clamp(it.y, 482, 792));
   }
 
   /* ---------- sheets ---------- */
@@ -298,7 +328,7 @@
     ttab(i) { trayTab = +i; sel = -1; tray(); draw(); },
     add(id) {
       const p = place(), d = A.ITEMS[id]; if (p.store[id]) { if (!--p.store[id]) delete p.store[id]; } else if (!pay(d.price)) return;
-      const it = { id, x: 200 + (p.items.length * 37) % 90 - 45, y: screen === 'farm' ? 440 : d.layer === 'wall' ? 300 : 620 }; settle(it); p.items.push(it); sel = p.items.length - 1; play('plant'); tray(); draw(); save();
+      const it = { id, x: 200 + (p.items.length * 37) % 90 - 45, y: screen === 'yard' ? 600 : d.layer === 'wall' ? 300 : 620 }; settle(it); p.items.push(it); sel = p.items.length - 1; play('plant'); tray(); draw(); save();
     },
     flip() { const it = place().items[sel]; it.f = it.f ? 0 : 1; draw(); save(); },
     stow() { const p = place(), it = p.items.splice(sel, 1)[0]; p.store[it.id] = (p.store[it.id] || 0) + 1; sel = -1; play('tap'); tray(); draw(); save(); },
@@ -351,8 +381,8 @@
   let hour = new Date().getHours(), dots = '';
   function tick() {
     flushPlants();
-    if (screen === 'farm' && !edit) {
-      const h = new Date().getHours(); if (h !== hour) { hour = h; draw(); }
+    const h = new Date().getHours(); if (h !== hour) { hour = h; if (!edit && screen !== 'closet') draw(); }
+    if (screen === 'farm') {
       S.plots.forEach((p, i) => { if (plotKey(p) !== keys[i]) redrawPlot(i); });
       gifts();
     }
@@ -367,7 +397,7 @@
 
   // Android calls these: screen edges, and the back button (returns true if the game used it)
   window.setInsets = (t, b) => { document.documentElement.style.setProperty('--sat', t + 'px'); document.documentElement.style.setProperty('--sab', b + 'px'); if (!sheetName) draw(); };
-  window.goBack = () => { if (sheetName === 'welcome') return false; if (sheetName) sheet(null); else if (edit) ACT.done(); else if (screen !== 'farm') ACT.go('farm'); else return false; return true; };
+  window.goBack = () => { if (sheetName === 'welcome') return false; if (sheetName) sheet(null); else if (edit) ACT.done(); else if (screen === 'home') ACT.go('yard'); else if (screen !== 'farm') ACT.go('farm'); else return false; return true; };
 
   flushPlants(); all();
   if (!S.farm) sheet('welcome');
