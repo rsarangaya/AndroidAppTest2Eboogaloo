@@ -5,7 +5,7 @@
   const now = () => Date.now();
   const native = window.Android;
   let S = G.loadGame(native ? native.load() : localStorage.getItem('farm'));
-  let screen = 'farm', edit = null, sel = -1, trayTab = 0, closetTab = 'outfit', tryOn = null, sheetName = null, sheetArg = null;
+  let screen = 'farm', edit = null, sel = -1, trayTab = 0, closetTab = 'outfit', tryOn = null, sheetName = null, sheetArg = null, sheetHtml = '';
 
   /* ---------- save ---------- */
   let saveT;
@@ -243,7 +243,7 @@
     const fresh = name !== sheetName; sheetName = name; sheetArg = arg; nav();
     const old = document.querySelector('.body'), sy = old && !fresh ? old.scrollTop : 0;
     if (!name) { $('sheet').hidden = true; $('sheet').innerHTML = ''; return; }
-    const [title, body, locked] = SHEETS[name](arg);
+    const [title, body, locked] = SHEETS[name](arg); sheetHtml = body;
     $('sheet').hidden = false;
     $('sheet').innerHTML = `<section class="card" role="dialog" aria-label="${title}" ${fresh ? '' : 'style="animation:none"'}><header><h2>${title}</h2>${locked ? '' : `<button class="x" data-act="close" aria-label="Close">${IC.close}</button>`}</header><div class="body">${body}</div></section>`;
     document.querySelector('.body').scrollTop = sy;
@@ -392,6 +392,9 @@
   $('stage').addEventListener('pointercancel', () => { const q = g; g = null; if (q && q.drag) { save(); draw(); } });
 
   /* ---------- clock ---------- */
+  let pressing = false, letGo;
+  addEventListener('pointerdown', () => { clearTimeout(letGo); pressing = true; }, true);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { letGo = setTimeout(() => { pressing = false; }, 120); }, true);
   let hour = new Date().getHours(), dots = '';
   function tick() {
     flushPlants();
@@ -400,9 +403,10 @@
       S.plots.forEach((p, i) => { if (plotKey(p) !== keys[i]) redrawPlot(i); });
       gifts();
     }
-    const d = S.animals.map(a => +G.giftReady(a, now())).join(''); if (d !== dots) { dots = d; nav(); }
-    if (sheetName === 'animals') sheet('animals');
-    if (sheetName === 'plant') { if (S.plots[sheetArg] && !G.isRipe(S.plots[sheetArg])) sheet('plant', sheetArg); else sheet(null); }
+    const d = S.animals.map(a => +G.giftReady(a, now())).join(''); if (d !== dots && !pressing) { dots = d; nav(); }
+    if (pressing) return; // redrawing under a finger would swallow the tap
+    if (sheetName === 'plant' && !(S.plots[sheetArg] && !G.isRipe(S.plots[sheetArg]))) sheet(null);
+    else if ((sheetName === 'plant' || sheetName === 'animals') && SHEETS[sheetName](sheetArg)[1] !== sheetHtml) sheet(sheetName, sheetArg);
   }
   setInterval(() => { if (!document.hidden) tick(); }, 1000);
   setInterval(() => { if (!document.hidden) { S.savedAt = now(); save(); } }, 20000);
