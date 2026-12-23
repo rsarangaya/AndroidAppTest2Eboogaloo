@@ -35,9 +35,58 @@
   let toastT;
   function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').className = '', 2400); }
   function rise(x, y, html) { const d = document.createElement('div'); d.className = 'up'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.innerHTML = html; $('fx').append(d); setTimeout(() => d.remove(), 1100); }
-  function petals(x, y, n = 9) {
-    for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'petal'; const a = i / n * 6.28; d.style.cssText = `left:${x}px;top:${y}px;background:${['#F9B4C6', '#FFE2A0', '#D8C2F0', '#FFFFFF'][i % 4]};--x:${Math.cos(a) * 52}px;--y:${Math.sin(a) * 52 - 14}px`; $('fx').append(d); setTimeout(() => d.remove(), 800); }
+
+  /* ---------- little animations: the game has already changed when these run ---------- */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const PASTEL = ['#F9B4C6', '#FFE2A0', '#D8C2F0', '#FFFFFF'];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  let pieces = 0; // temporary bits on screen, capped so a long swipe stays smooth
+  function temp(el, parent, life) {
+    if (calm.matches || pieces >= 160) return null;
+    pieces++; parent.append(el); setTimeout(() => { el.remove(); pieces--; }, life); return el;
   }
+  const div = (cls, css, html = '') => { const d = document.createElement('div'); d.className = cls; d.style.cssText = css; d.innerHTML = html; return d; };
+  // a piece drawn on the scene at x,y; delay and travel are CSS variables
+  function bit(x, y, cls, art, { delay = 0, dx = 0, dy = 0, life = 900 } = {}) {
+    if (!$('scene')) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'bit'); g.setAttribute('pointer-events', 'none'); g.setAttribute('transform', `translate(${x},${y})`);
+    g.innerHTML = `<g class="${cls}" style="--d:${delay}s;--dx:${dx}px;--dy:${dy}px">${art}</g>`;
+    temp(g, $('scene'), delay * 1000 + life);
+  }
+  const dust = (x, y, wide, delay = 0, f = '#E8D3BC') => [-1, -.35, .35, 1].forEach(k => bit(x + k * wide, y - Math.abs(k) * 3, 'puff', A.C(0, 0, 7, f), { delay, life: 600 }));
+  function petals(x, y, n = 9) {
+    for (let i = 0; i < n; i++) { const a = i / n * 6.28; temp(div('petal', `left:${x}px;top:${y}px;background:${PASTEL[i % 4]};--x:${Math.cos(a) * 52}px;--y:${Math.sin(a) * 52 - 14}px`), $('fx'), 800); }
+  }
+  // petals drifting down the whole screen
+  function shower() {
+    for (let i = 0; i < 28; i++) temp(div('fall', `left:${rand(0, 100)}%;background:${PASTEL[i % 3]};animation-delay:${rand(0, .7)}s;animation-duration:${rand(1.6, 2.4)}s;--x:${rand(-60, 60)}px`), $('fx'), 3200);
+  }
+  function sparkles(x, y) {
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, r = rand(70, 130); temp(div('spark', `left:${x + Math.cos(a) * r * .8}px;top:${y + Math.sin(a) * r}px;animation-delay:${i % 4 * .09}s`), $('fx'), 1100); }
+  }
+  // hop up out of the start, then sail to the target
+  function fly(art, from, to, { delay = 0, size = 38, then } = {}) {
+    const d = temp(div('fly', `left:${from[0] - size / 2}px;top:${from[1] - size / 2}px;width:${size}px;height:${size}px`, art), $('fx'), delay + 720);
+    if (!d) return;
+    const dx = to[0] - from[0], dy = to[1] - from[1];
+    const a = d.animate([{ transform: 'translate(0,0) scale(.5)', opacity: 1 }, { transform: `translate(${dx * .1 + rand(-24, 24)}px,${rand(-60, -36)}px) scale(1.15)`, offset: .3 }, { transform: `translate(${dx}px,${dy}px) scale(.55)`, opacity: .9 }],
+      { duration: 700, delay, easing: 'ease-in-out', fill: 'both' });
+    if (then) a.onfinish = then;
+  }
+  const navIcon = id => document.querySelector(`#nav [data-v="${id}"] .ico`);
+  const wiggle = el => { if (el && !calm.matches) el.animate([0, -18, 14, -8, 0].map(r => ({ transform: `rotate(${r}deg) scale(${r ? 1.2 : 1})` })), { duration: 460 }); };
+  function toMarket(art, from, n = 1) {
+    const icon = navIcon('market'); if (!icon || $('nav').hidden) return;
+    for (let i = 0; i < n; i++) fly(art, [from[0] + (i - (n - 1) / 2) * 22, from[1]], mid(icon), { delay: i * 80, then: i === n - 1 ? () => wiggle(navIcon('market')) : null });
+  }
+  function coinsFrom(from) {
+    const el = $('coins'); if (!el) return;
+    for (let i = 0; i < 7; i++) fly(IC.coin, [from[0] + rand(-18, 18), from[1] + rand(-8, 8)], mid(el.previousElementSibling), { delay: i * 45, size: 24 });
+  }
+  // restart a CSS animation class
+  function react(el, cls, ms) { if (!el) return; el.classList.remove(cls); el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
+
   const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   function pay(n) { if (S.coins < n) { play('no'); toast(`You need ${n - S.coins} more coins`); return false; } S.coins -= n; save(); hud(); return true; }
   function gainXp(n) { if (G.gainXp(S, n)) levelled(); }
@@ -48,7 +97,7 @@
   function showLevel() {
     levelT = 0;
     if (sheetName || edit || pressing || document.hidden || S.seen >= G.levelOf(S.xp)) return;
-    S.seen++; save(); play('level'); sheet('level', S.seen);
+    S.seen++; save(); play('level'); sheet('level', S.seen); shower();
   }
   const level = () => G.levelOf(S.xp);
   const MANY = { radish: 'radishes', strawberry: 'strawberries', tulip: 'tulips', carrot: 'carrots', blueberry: 'blueberries', lavender: 'lavender', rose: 'roses', pumpkin: 'pumpkins', clover: 'lucky clovers', egg: 'eggs', shell: 'seashells', milk: 'strawberry milks', wool: 'pink wool' };
@@ -57,11 +106,25 @@
   const swatch = (d, n) => `<svg class="th" viewBox="0 0 80 80"><defs>${d.p('sw' + n)}</defs><rect x="1.500" y="1.500" width="77" height="77" rx="16" fill="url(#sw${n})" stroke="#DCC2A2" stroke-width="3"/></svg>`;
 
   /* ---------- top and bottom bars ---------- */
+  let shown = S.coins, counting = false; // the coin counter rolls up to what she has
+  function countUp() {
+    if (counting) return; counting = true;
+    let from = shown, t0 = 0;
+    const step = t => {
+      t0 = t0 || t + 450; // let the coins fly there first
+      const k = clamp((t - t0) / 500, 0, 1), el = $('coins');
+      shown = S.coins <= shown ? S.coins : Math.round(from + (S.coins - from) * k);
+      if (el) el.textContent = shown;
+      if (k < 1 && shown !== S.coins) requestAnimationFrame(step); else { counting = false; if (shown !== S.coins) countUp(); }
+    };
+    requestAnimationFrame(step);
+  }
   function hud() {
+    if (S.coins < shown || calm.matches) shown = S.coins; else if (S.coins > shown) countUp();
     const l = G.levelOf(S.xp);
     $('hud').hidden = !!edit;
     $('hud').innerHTML = `<div class="pill farm"><b>${esc(S.farm || 'My farm')}</b><div class="lvl">Level ${l}<div class="bar"><i style="width:${G.levelProgress(S.xp) * 100}%"></i></div></div></div><div class="space"></div>
-      <div class="pill coins">${IC.coin}${S.coins}</div><button class="pill round" data-act="sheet" data-v="settings" aria-label="Settings">${IC.gear}</button>` +
+      <div class="pill coins">${IC.coin}<span id="coins">${shown}</span></div><button class="pill round" data-act="sheet" data-v="settings" aria-label="Settings">${IC.gear}</button>` +
       (screen !== 'closet' ? `<button id="deco" class="pill" data-act="edit">${IC.brush}Decorate</button>` : '') +
       (screen === 'yard' || screen === 'home' ? `<button id="door" class="pill" data-act="go" data-v="${screen === 'yard' ? 'home' : 'yard'}">${screen === 'yard' ? IC.house + 'Go inside' : IC.farm + 'Garden'}</button>` : '');
   }
@@ -86,7 +149,8 @@
   const layer = id => A.ITEMS[id].layer;
   function itemSvg(it, i) {
     const f = it.f ? 'scale(-1,1)' : '', d = A.ITEMS[it.id];
-    return `<g class="item ${i === sel && edit ? 'picked' : ''}" data-i="${i}" transform="translate(${it.x},${it.y})"><g transform="${f}">${edit ? `<rect x="${-d.w / 2}" y="${-d.h}" width="${d.w}" height="${d.h}" fill="#fff" fill-opacity="0"/>` : ''}${d.art()}</g></g>`;
+    const petal = it.id === 'cherry' && !edit ? [[-40, -82, 0], [4, -72, 2.1], [34, -96, 3.6], [-14, -100, 5]].map(([x, y, t]) => `<g transform="translate(${x},${y})"><path class="shed" style="animation-delay:${-t}s" d="M0,0 q6,-5 8,1 q-3,6 -8,-1Z" fill="#F9BDCD"/></g>`).join('') : '';
+    return `<g class="item ${i === sel && edit ? 'picked' : ''}" data-i="${i}" transform="translate(${it.x},${it.y})"><g class="${i === fresh ? 'landed' : ''}"><g transform="${f}">${edit ? `<rect x="${-d.w / 2}" y="${-d.h}" width="${d.w}" height="${d.h}" fill="#fff" fill-opacity="0"/>` : ''}${d.art()}</g>${petal}</g></g>`;
   }
   const sorted = (items, want) => items.map((it, i) => [it, i]).filter(p => want(layer(p[0].id))).sort((a, b) => a[0].y - b[0].y);
 
@@ -105,7 +169,7 @@
     const st = G.stage(p);
     if (p.health < 45 && !p.water && st < 3) s += L('M-36,-2 l7,4 l-3,6 M26,-6 l6,5 l5,-1 M-6,24 l6,3 l5,-3', '#A9866C', 1.6);
     const one = A.crop(p.crop, st, p.health);
-    s += `<g class="${st === 3 ? 'ripe' : ''}">${[[-30, -13], [0, -15], [30, -13], [-30, 25], [0, 23], [30, 25]].map(q => `<g transform="translate(${q[0]},${q[1]}) scale(.54)">${E(0, 1, 18, 5, deep)}${one}</g>`).join('')}</g>`;
+    s += `<g class="plants"><g class="${st === 3 ? 'ripe' : ''}">${[[-30, -13], [0, -15], [30, -13], [-30, 25], [0, 23], [30, 25]].map(q => `<g transform="translate(${q[0]},${q[1]}) scale(.54)">${E(0, 1, 18, 5, deep)}${one}</g>`).join('')}</g></g>`;
     if (st === 3) s += [[-38, -34], [38, -30], [14, 2]].map((q, k) => `<g transform="translate(${q[0]},${q[1]})"><path class="twinkle" style="animation-delay:${k * .5}s" d="M0,-6 L1.600,-1.600 6,0 1.600,1.600 0,6 -1.600,1.600 -6,0 -1.600,-1.600Z" fill="#FFF4C2" stroke="#F3CF7C" stroke-width=".8"/></g>`).join('');
     else if (thirsty(p)) s += `<g class="bubble">${C(27, -30, 13, '#FFFFFF')}${C(16, -17, 3, '#FFFFFF')}${P('M27,-41 C31,-35 33,-33 33,-30 A6,6 0 0 1 21,-30 C21,-33 23,-35 27,-41Z', p.water ? '#A9D6EA' : '#7FBFE0')}</g>`;
     return s;
@@ -128,6 +192,15 @@
       ${cloud(90, 110, 1, -30, k.night)}${cloud(300, 150, .7, -8, k.night)}${cloud(200, 60, .8, -52, k.night)}`;
   }
   const dusk = k => k.night ? '<rect x="-600" y="-900" width="1600" height="1800" fill="#7C6FB0" opacity=".13" pointer-events="none"/>' : '';
+  // butterflies by day, fireflies at night, between the given heights
+  function critters(k, top, bottom) {
+    const { C, E, L } = A, h = bottom - top;
+    const list = k.night
+      ? [[36, .1], [96, .6], [150, .3], [214, .85], [262, .15], [318, .55], [370, .35], [190, .5]].map(([x, y], i) => `<g transform="translate(${x},${top + h * y})"><g class="firefly" style="animation-delay:${-i * .9}s">${C(0, 0, 7, '#FFF1A8', 'opacity=".35"')}${C(0, 0, 2.4, '#FFF6C4')}</g></g>`)
+      : [[78, .15, '#FFD36E'], [322, .7, '#BC9BE6']].map(([x, y, f], i) => `<g transform="translate(${x},${top + h * y})"><g class="flit" style="animation-delay:${-i * 5}s"><g class="wings">${[[-5, -2, 5.5, 6.5], [5, -2, 5.5, 6.5], [-4, 4.5, 4, 4], [4, 4.5, 4, 4]].map(q => E(...q, f, 'stroke="#FFFFFF" stroke-width="1.4"')).join('')}</g>${L('M0,-5 V6 M0,-5 l-3,-4 M0,-5 l3,-4', '#8A5F66', 1.3)}</g></g>`);
+    return `<g pointer-events="none">${list.join('')}</g>`;
+  }
+  const smoke = (x, y) => `<g pointer-events="none" transform="translate(${x},${y})">${[0, 1.3, 2.6].map(t => `<g class="smoke" style="animation-delay:${-t}s">${A.C(0, 0, 8, '#FFFFFF')}</g>`).join('')}</g>`;
   const tufts = list => list.map(([x, y], i) => i % 3 ? A.L(`M${x},${y} q-1,-6 -5,-8 M${x},${y} v-10 M${x},${y} q1,-6 5,-8`, '#A3CF9A', 2) : A.flower(x, y, 2.8, '#FFF')).join('');
 
   function drawFarm() {
@@ -151,12 +224,12 @@
       <g pointer-events="none">${farm.rail(-380, 780, 492)}</g>
       <rect x="-600" y="494" width="1600" height="54" fill="#F3E0C8"/>${[[-10, 512], [60, 534], [130, 508], [250, 536], [310, 508], [396, 530]].map(q => E(q[0], q[1], 9, 3.4, '#E6CEB2')).join('')}
       ${decor(it => rug(it) && lane(it))}${decor(it => !rug(it) && lane(it))}
-      <g id="girl" class="girl" style="pointer-events:none"><g class="bob"><g transform="scale(.53)">${Avatar.draw(S.look)}</g></g></g>
-      <rect x="-600" y="548" width="1600" height="500" fill="#B9DBA9"/>${R(8, 549, 384, 254, 12, '#A98268')}
+      <g id="girl" class="girl" style="pointer-events:none"><g class="bob"><g class="turn"><g transform="scale(.53)">${Avatar.draw(S.look)}</g></g></g></g>
+      <rect id="field" x="-600" y="548" width="1600" height="500" fill="#B9DBA9"/>${R(8, 549, 384, 254, 12, '#A98268')}
       ${S.plots.map((p, i) => `<g class="${i <= S.open ? 'tap ' : ''}plot" ${i <= S.open ? `data-plot="${i}" role="button"` : ''} transform="translate(${plotPos(i)})" aria-label="${i >= S.open ? 'Buy plot' : p ? G.CROPS[p.crop].name : 'Empty plot'}">${plotSvg(i)}</g>`).join('')}
-      ${dusk(k)}`, k.night ? 'night' : '');
+      ${dusk(k)}${edit ? '' : critters(k, 370, 490)}`, k.night ? 'night' : '');
     keys = S.plots.map(plotKey);
-    girl(girlX, true);
+    placeGirl();
     S.animals.forEach((a, i) => { const m = pets[a.kind] || (pets[a.kind] = nearHome(a.kind) || { x: [70, 292, 176, 126, 236][i % 5], y: [440, 440, 420, 472, 470][i % 5], f: i % 2 }); addAnimal(a, m); });
   }
 
@@ -171,16 +244,56 @@
     frame(`${skySvg(k)}${E(60, 380, 260, 100, '#D3EBC6')}${E(380, 380, 240, 88, '#CBE7BF')}${hedge}<rect x="-600" y="342" width="1600" height="700" fill="#C9E6BA"/>
       ${P('M98,410 C96,500 176,540 170,640 C166,710 120,760 110,960 H220 C226,770 252,720 254,640 C256,530 150,490 146,410Z', '#F6E6D2')}
       ${tufts([[30, 470], [290, 520], [372, 560], [52, 580], [330, 660], [40, 700], [290, 760], [376, 740], [96, 640]])}
-      ${sorted(items, l => l === 'rug').map(p => itemSvg(...p)).join('')}${list.map(p => p[1]).join('')}${dusk(k)}`, k.night ? 'night' : '');
+      ${sorted(items, l => l === 'rug').map(p => itemSvg(...p)).join('')}${list.map(p => p[1]).join('')}${smoke(178, 196)}${dusk(k)}${edit ? '' : critters(k, 430, 700)}`, k.night ? 'night' : '');
   }
-  let keys = [], girlX = 200; const pets = {};
-  function girl(x, still) { girlX = x; const g = $('girl'); if (!g) return; if (still) g.style.transition = 'none'; g.style.transform = `translate(${x}px,540px)`; if (still) { g.getBoundingClientRect(); g.style.transition = ''; } }
+  let keys = [], fresh = -1; const pets = {};
+
+  /* She walks to the bed she is tending. `depth` is the row of beds drawn in front of her, -1 on the lane. */
+  const PATH_Y = 540, POSES = { plant: 900, water: 1000, harvest: 800 };
+  let girlX = 200, girlY = PATH_Y, depth = -1, arriveT, poseT, idleT;
+  const standAt = () => `translate(${girlX}px,${girlY}px)`;
+  const face = k => $('girl').querySelector('.turn').setAttribute('transform', `scale(${k},1)`);
+  function setDepth(row) {
+    if (row === depth) return;
+    const g = $('girl'), at = getComputedStyle(g).transform; // moving an element drops its transition
+    g.style.transitionDuration = '0s'; g.style.transform = at;
+    (row < 0 ? $('field') : document.querySelector(`[data-plot="${row * 4}"]`)).before(g);
+    depth = row; g.getBoundingClientRect();
+  }
+  function placeGirl() {
+    clearTimeout(arriveT); clearTimeout(poseT);
+    const g = $('girl'), row = depth; depth = -1;
+    g.style.transition = 'none'; g.style.transform = standAt(); setDepth(row); g.style.transform = standAt(); g.getBoundingClientRect(); g.style.transition = '';
+    if (depth >= 0) rest();
+  }
+  // returns how many seconds the walk takes
+  function walk(x, row, pose) {
+    const g = $('girl'); if (!g) return 0;
+    const y = row < 0 ? PATH_Y : plotPos(row * 4)[1] - 34, far = Math.hypot(x - girlX, y - girlY);
+    const secs = calm.matches || far < 2 ? 0 : Math.min(.55, .16 + far / 800);
+    clearTimeout(arriveT); clearTimeout(poseT); clearTimeout(idleT);
+    g.classList.remove(...Object.keys(POSES));
+    if (Math.abs(x - girlX) > 2) face(x < girlX ? -1 : 1);
+    setDepth(Math.max(depth, row));
+    g.style.transitionDuration = secs + 's'; girlX = x; girlY = y; g.style.transform = standAt();
+    g.classList.toggle('walk', secs > 0);
+    const arrive = () => {
+      g.classList.remove('walk'); setDepth(row); g.style.transform = standAt(); face(1);
+      if (pose) { g.getBoundingClientRect(); g.classList.add(pose); poseT = setTimeout(() => g.classList.remove(pose), POSES[pose]); }
+      if (row >= 0) rest();
+    };
+    if (secs) arriveT = setTimeout(arrive, secs * 1000 + 30); else arrive();
+    return secs;
+  }
+  // back to the lane once she has had nothing to do for a few seconds
+  function rest() { clearTimeout(idleT); idleT = setTimeout(() => { if (sheetName || g) rest(); else walk(girlX, -1); }, 3200); }
+  const tend = (i, pose) => walk(plotPos(i)[0] - 26, Math.floor(i / 4), pose);
   function sortIn(el, y) { el.dataset.y = y; const m = $('mid'); let n = [...m.children].find(c => c !== el && +c.dataset.y > y) || null; if (el.nextSibling !== n || el.parentNode !== m) m.insertBefore(el, n); }
   function giftBubble(a) { return G.giftReady(a, now()) ? `<g class="bubble">${A.C(8, -84, 17, '#FFF')}${A.C(6, -64, 3.500, '#FFF')}<g transform="translate(8,-73) scale(.55)">${A.goods[G.ANIMALS[a.kind].gift]()}</g></g>` : ''; }
   function addAnimal(a, m) {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'animal tap'); g.dataset.pet = a.kind; g.style.transform = `translate(${m.x}px,${m.y}px)`;
-    g.innerHTML = `<g class="hop"><g class="face" transform="scale(${m.f ? -.8 : .8},.8)">${A.animals[a.kind]()}</g></g><g class="gift" transform="scale(.8)">${giftBubble(a)}</g>`;
+    g.innerHTML = `<g class="hop"><g class="face" transform="scale(${m.f ? -.8 : .8},.8)"><g class="live">${A.animals[a.kind]()}</g></g></g><g class="gift" transform="scale(.8)">${giftBubble(a)}</g>`;
     sortIn(g, m.y);
   }
   // the bunny and chicken stay close to their own little houses
@@ -212,15 +325,16 @@
   const owns = (tab, id) => !K[tab].items[id][1] || S.owned.includes(id);
   const PIC_BOX = { hair: '-72 -206 144 158', glasses: '-46 -182 92 100', hat: '-66 -232 132 144', shoes: '-32 -48 64 60', outfit: '-54 -112 108 120' };
   const wearPic = (tab, id, look) => `<svg class="th" viewBox="${PIC_BOX[tab]}">${Avatar.draw({ ...look, hat: tab === 'hat' ? id : 'none', [tab]: id })}</svg>`;
-  function drawCloset() {
+  function drawCloset(twirl) {
     const look = tryOn || S.look, t = K[closetTab], old = document.querySelector('.panel .strip'), sx = old && old.dataset.t === closetTab ? old.scrollLeft : 0, tx = (document.querySelector('.panel .tabs') || {}).scrollLeft || 0;
     const cost = tryOn && !owns(closetTab, tryOn[closetTab]) ? K[closetTab].items[tryOn[closetTab]] : null;
-    $('stage').innerHTML = `<div id="closet"><div class="doll"><svg viewBox="-80 -222 160 232"><g class="idle">${Avatar.draw(look)}</g></svg></div>
+    $('stage').innerHTML = `<div id="closet"><div class="doll"><svg viewBox="-80 -222 160 232"><g class="${twirl ? 'twirl' : ''}"><g class="idle">${Avatar.draw(look)}</g></g></svg></div>
       ${cost ? `<div class="buybar">${cost[2] > level() ? `<button class="btn plain" data-act="soon" data-v="${cost[2]}">Unlocks at level ${cost[2]}</button>` : `<button class="btn" data-act="buyWear">Buy ${cost[0].toLowerCase()} ${price(cost[1])}</button>`}</div>` : ''}
       <div class="panel"><div class="tabs">${Object.entries(K).map(([id, c]) => `<button data-act="ctab" data-v="${id}" class="${id === closetTab ? 'on' : ''}">${c.name}</button>`).join('')}</div>
       <div class="dyes">${t.colors.map((c, i) => `<button data-act="dye" data-v="${i}" class="${look[t.color] === i ? 'on' : ''}" style="background:${c}" aria-label="Color ${i + 1}"></button>`).join('')}</div>
       <div class="strip" data-t="${closetTab}">${Object.entries(t.items).map(([id, d]) => { const own = owns(closetTab, id), soon = !own && d[2] > level(); return `<button class="tile ${look[closetTab] === id ? 'on' : ''} ${soon ? 'locked' : ''}" data-act="wear" data-v="${id}"><div class="pic">${wearPic(closetTab, id, look)}</div>${d[0]}${own ? '' : soon ? `<small>Level ${d[2]}</small>` : price(d[1])}</button>`; }).join('')}</div></div></div>`;
     document.querySelector('.panel .strip').scrollLeft = sx; document.querySelector('.panel .tabs').scrollLeft = tx;
+    if (twirl) sparkles(...mid(document.querySelector('.doll')));
   }
 
   function draw() { document.body.classList.toggle('editing', !!edit); if (screen === 'farm') drawFarm(); else if (screen === 'home') drawHome(); else if (screen === 'yard') drawYard(); else drawCloset(); }
@@ -262,7 +376,7 @@
     if (!name) { $('sheet').hidden = true; $('sheet').innerHTML = ''; soonLevel(); return; }
     const [title, body, locked] = SHEETS[name](arg); sheetHtml = body;
     $('sheet').hidden = false;
-    $('sheet').innerHTML = `<section class="card" role="dialog" aria-label="${title}" ${fresh ? '' : 'style="animation:none"'}><header><h2>${title}</h2>${locked ? '' : `<button class="x" data-act="close" aria-label="Close">${IC.close}</button>`}</header><div class="body">${body}</div></section>`;
+    $('sheet').innerHTML = `<section class="card ${name === 'level' ? 'party' : ''}" role="dialog" aria-label="${title}" ${fresh ? '' : 'style="animation:none"'}><header><h2>${title}</h2>${locked ? '' : `<button class="x" data-act="close" aria-label="Close">${IC.close}</button>`}</header><div class="body">${body}</div></section>`;
     document.querySelector('.body').scrollTop = sy;
   }
   const flushPlants = () => { const t = now(); S.plots.forEach(p => G.advance(p, t)); };
@@ -321,27 +435,62 @@
 
   /* ---------- farm actions ---------- */
   let target = 0;
-  function redrawPlot(i, pop) { const g = document.querySelector(`[data-plot="${i}"]`); if (!g) return; g.innerHTML = pop ? `<g class="pop">${plotSvg(i)}</g>` : plotSvg(i); g.setAttribute('aria-label', S.plots[i] ? G.CROPS[S.plots[i].crop].name : 'Empty plot'); keys[i] = plotKey(S.plots[i]); }
+  // fx animates the plants: they sprout, perk up or just pop
+  function redrawPlot(i, fx, delay = 0) { const g = document.querySelector(`[data-plot="${i}"]`); if (!g) return; g.innerHTML = fx ? `<g class="${fx}" style="--d:${delay}s">${plotSvg(i)}</g>` : plotSvg(i); g.setAttribute('aria-label', S.plots[i] ? G.CROPS[S.plots[i].crop].name : 'Empty plot'); keys[i] = plotKey(S.plots[i]); }
   const plotAt = i => { const r = document.querySelector(`[data-plot="${i}"]`); return r ? mid(r) : [innerWidth / 2, innerHeight / 2]; };
   const kindOf = i => { const p = S.plots[i]; if (i >= S.open) return 'buy'; if (!p) return 'seeds'; G.advance(p, now()); return G.isRipe(p) ? 'harvest' : p.water < .6 ? 'water' : 'info'; };
-  function sow(i, id) { const c = G.CROPS[id]; if (!pay(c.cost)) return false; S.plots[i] = G.newPlant(id, now()); redrawPlot(i, true); save(); return true; }
-  function water(i) { const p = S.plots[i]; G.advance(p, now()); p.water = 1; play('water'); redrawPlot(i, true); const [x, y] = plotAt(i); rise(x, y - 20, IC.drop); save(); }
+  function sow(i, id, delay) {
+    const c = G.CROPS[id]; if (c.level > level() || !pay(c.cost)) return false;
+    S.plots[i] = G.newPlant(id, now()); redrawPlot(i, 'sprout', delay + .35); save();
+    const [x, y] = plotPos(i);
+    for (let k = 0; k < 7; k++) bit(x - 8 + rand(-6, 6), y - 66 + rand(-6, 6), 'seed', A.E(0, 0, 2.6, 3.4, k % 2 ? '#FFF0C9' : '#8A5F4A'), { delay: delay + k * .05, dx: (k - 3) * 11 + rand(-4, 4), dy: rand(48, 76) });
+    dust(x, y + 6, 30, delay + .4, '#C9A287');
+    return true;
+  }
+  // water arcs from where her can is over that bed
+  function water(i, delay) {
+    const p = S.plots[i]; G.advance(p, now()); p.water = 1; play('water'); redrawPlot(i, 'perk', delay + .55); save();
+    const [x, y] = plotPos(i), [sx, sy] = plotAt(i);
+    for (let k = 0; k < 10; k++) bit(x + 13, y - 79, 'drip', A.P('M0,-5 C3,-1 4,1 4,2.500 A4,4 0 0 1 -4,2.500 C-4,1 -3,-1 0,-5Z', '#7FC3E4', 'stroke="#FFFFFF" stroke-width="1"'), { delay: delay + .14 + k * .055, dx: rand(-40, 30), dy: rand(56, 96), life: 700 });
+    rise(sx, sy - 20, IC.drop);
+  }
   function harvest(i) {
-    const p = S.plots[i], v = G.value(p), [x, y] = plotAt(i);
-    G.addToBasket(S, p.crop, v); S.plots[i] = null; play('harvest'); petals(x, y); rise(x, y - 24, `<span style="width:40px;height:40px">${A.thumb.crop(p.crop)}</span>+1`);
-    gainXp(G.CROPS[p.crop].xp); redrawPlot(i, true); hud(); nav(); save();
+    const p = S.plots[i], v = G.value(p), [x, y] = plotAt(i), [px, py] = plotPos(i), art = A.thumb.crop(p.crop);
+    G.addToBasket(S, p.crop, v); S.plots[i] = null; play('harvest'); petals(x, y, 6); rise(x, y - 24, '+1');
+    gainXp(G.CROPS[p.crop].xp); redrawPlot(i); hud(); nav(); save();
+    toMarket(art, [x, y], 2); dust(px, py, 32);
   }
   function doPlot(i, kind) {
-    girl(plotPos(i)[0]);
-    if (kind === 'water') water(i); else if (kind === 'harvest') harvest(i);
-    else { target = i; play('tap'); sheet(kind === 'buy' ? 'plot' : kind === 'seeds' ? 'seeds' : 'plant', i); }
+    if (kind === 'water') water(i, tend(i, 'water'));
+    else if (kind === 'harvest') { tend(i, 'harvest'); harvest(i); }
+    else { tend(i); target = i; play('tap'); sheet(kind === 'buy' ? 'plot' : kind === 'seeds' ? 'seeds' : 'plant', i); }
+  }
+
+  // animals react out on the farm, and on their row in the list
+  const pet$ = k => document.querySelector(`[data-pet="${k}"]`), rowPic = k => sheetName === 'animals' ? document.querySelector(`.row[data-k="${k}"] .pic`) : null;
+  function animalDoes(kind, cls, ms) { react(pet$(kind) && pet$(kind).querySelector('.live'), cls, ms); react(rowPic(kind), cls, ms); }
+  const BOWL = () => A.E(0, -9, 13, 4, '#C99A6B') + [-6, 0, 6].map(x => A.C(x, -11, 3.6, '#E9B872')).join('') + A.P('M-14,-9 Q0,-3 14,-9 L10,0 H-10Z', '#F9BFCD', 'stroke="#EE9DB3" stroke-width="1.4"');
+  function feedIt(kind) {
+    animalDoes(kind, 'munch', 1500);
+    const m = pets[kind]; if (m && screen === 'farm') bit(m.x + (m.f ? -30 : 30), m.y + 2, 'food', BOWL(), { life: 1500 });
+    const pic = rowPic(kind); if (pic) { const [x, y] = mid(pic); temp(div('fly snack', `left:${x + 4}px;top:${y + 4}px`, A.svg(-16, -18, 32, 20, BOWL())), $('fx'), 1400); }
   }
   function petIt(a, x, y) {
-    play('pet'); rise(x, y, IC.heart);
+    play('pet'); rise(x, y, IC.heart); animalDoes(a.kind, 'squish', 700);
+    const m = pets[a.kind]; if (m && screen === 'farm') [-22, 4, 24].forEach((dx, k) => bit(m.x + dx, m.y - 46 - k % 2 * 10, 'love', A.heart(0, 0, 7, '#F08BA5'), { delay: k * .12, life: 900 }));
     if (now() - a.petAt >= G.PET_EVERY && a.hearts < G.MAX_HEARTS) { a.hearts++; a.petAt = now(); toast(`${a.name} loves you a little more`); save(); }
   }
-  function collect(a, x, y) { const d = G.ANIMALS[a.kind]; G.addToBasket(S, d.gift, G.giftValue(a)); a.fedAt = 0; gainXp(3); play('harvest'); petals(x, y); rise(x, y - 20, `<span style="width:36px;height:36px">${A.thumb.good(d.gift)}</span>+1`); save(); hud(); nav(); gifts(); }
+  function collect(a, x, y) {
+    const d = G.ANIMALS[a.kind]; G.addToBasket(S, d.gift, G.giftValue(a)); a.fedAt = 0; gainXp(G.GIFT_XP); play('harvest'); petals(x, y); rise(x, y - 20, '+1'); save(); hud(); nav(); gifts(); animalDoes(a.kind, 'squish', 700);
+    toMarket(A.thumb.good(d.gift), [x, y]);
+  }
   function gifts() { if (screen === 'farm') S.animals.forEach(a => { const g = document.querySelector(`[data-pet=${a.kind}] .gift`); if (g) { const r = G.giftReady(a, now()); if (!!g.firstChild !== r) g.innerHTML = giftBubble(a); } }); }
+  // a new friend hops out of the barn
+  function comeOut(kind) {
+    const el = pet$(kind), m = pets[kind]; if (!el || calm.matches) return;
+    el.style.transition = 'none'; el.style.transform = 'translate(106px,350px)'; el.getBoundingClientRect(); el.style.transition = '';
+    el.style.transform = `translate(${m.x}px,${m.y}px)`; react(el, 'walking', 1600); dust(106, 350, 26, 0);
+  }
 
   /* ---------- button actions ---------- */
   const val = id => $(id).value.trim();
@@ -352,31 +501,31 @@
     edit() { play('tap'); sheet(null); edit = true; sel = -1; trayTab = 0; all(); },
     done() { play('tap'); edit = null; sel = -1; all(); flush(); soonLevel(); },
     soon(n) { play('no'); toast(`Unlocks at level ${n}`); },
-    seed(id) { S.lastSeed = id; if (sow(target, id)) { play('plant'); sheet(null); } },
-    seedAll() { let n = 0; for (let i = 0; i < S.open; i++) if (!S.plots[i]) { if (S.coins < G.CROPS[S.lastSeed].cost && n) break; if (!sow(i, S.lastSeed)) break; n++; } if (n) { play('plant'); sheet(null); } },
-    waterOne(i) { sheet(null); water(+i); },
-    dig(i) { const p = S.plots[i], v = G.value(p), [x, y] = plotAt(i); S.coins += v; S.plots[i] = null; play('coin'); sheet(null); redrawPlot(i, true); rise(x, y, IC.coin + '+' + v); hud(); save(); },
-    buyPlot() { if (pay(G.PLOT_PRICES[S.open - G.START_PLOTS])) { S.open++; play('coin'); sheet(null); draw(); save(); } },
-    deliver(i) { const pay = S.orders[i] && S.orders[i].pay, up = G.deliver(S, +i, now()); if (up < 0) return; play('coin'); if (up) levelled(); hud(); sheet('market'); rise(innerWidth - 110, 90, IC.coin + '+' + pay); save(); },
+    buyPlot() { if (pay(G.PLOT_PRICES[S.open - G.START_PLOTS])) { S.open++; play('coin'); sheet(null); draw(); dust(...plotPos(S.open - 1), 34); save(); } },
+    deliver(i, el) { const at = mid(el), got = S.orders[i] && S.orders[i].pay, up = G.deliver(S, +i, now()); if (up < 0) return; play('coin'); if (up) levelled(); hud(); sheet('market'); rise(at[0], at[1] - 20, IC.coin + '+' + got); coinsFrom(at); save(); },
     swap(i) { G.swapOrder(S, +i, now()); play('tap'); sheet('market'); save(); },
-    sell(id) { S.coins += S.basket[id].v; delete S.basket[id]; play('coin'); hud(); sheet('market'); save(); },
-    sellAll() { const t = Object.values(S.basket).reduce((t, x) => t + x.v, 0); S.coins += t; S.basket = {}; play('coin'); hud(); sheet(null); rise(innerWidth - 110, 70, IC.coin + '+' + t); save(); },
-    adopt(k) { if (G.ANIMALS[k].level <= level() && pay(G.ANIMALS[k].price)) { S.animals.push(G.newAnimal(k)); if (G.HOMES[k]) S.field.items.push({ ...G.HOMES[k] }); play('level'); if (screen === 'farm') draw(); sheet('nameAnimal', k); save(); } },
-    feed(k, el) { const a = S.animals.find(a => a.kind === k); if (pay(G.FEED_COST)) { a.fedAt = now(); play('pet'); const [x, y] = mid(el); sheet('animals'); rise(x, y, IC.heart); save(); } },
-    pet(k, el) { const [x, y] = mid(el); petIt(S.animals.find(a => a.kind === k), x, y); sheet('animals'); },
-    gift(k, el) { const [x, y] = mid(el); collect(S.animals.find(a => a.kind === k), x, y); sheet('animals'); },
+    seed(id) { S.lastSeed = id; if (S.coins < G.CROPS[id].cost) return void pay(G.CROPS[id].cost); const wait = tend(target, 'plant'); if (sow(target, id, wait)) { play('plant'); sheet(null); } },
+    seedAll() { const cost = G.CROPS[S.lastSeed].cost; if (S.coins < cost) return void pay(cost); let n = 0; const wait = tend(target, 'plant'); for (let i = 0; i < S.open; i++) if (!S.plots[i]) { if (S.coins < G.CROPS[S.lastSeed].cost && n) break; if (!sow(i, S.lastSeed, wait)) break; n++; } if (n) { play('plant'); sheet(null); } },
+    waterOne(i) { sheet(null); water(+i, tend(+i, 'water')); },
+    dig(i) { const p = S.plots[i], v = G.value(p), [x, y] = plotAt(i); S.coins += v; S.plots[i] = null; play('coin'); sheet(null); redrawPlot(i, 'pop'); rise(x, y, IC.coin + '+' + v); hud(); coinsFrom([x, y]); save(); },
+    sell(id, el) { const at = mid(el); S.coins += S.basket[id].v; delete S.basket[id]; play('coin'); hud(); nav(); sheet('market'); coinsFrom(at); save(); },
+    sellAll(v, el) { const at = mid(el), t = Object.values(S.basket).reduce((t, x) => t + x.v, 0); S.coins += t; S.basket = {}; play('coin'); hud(); sheet(null); rise(at[0], at[1], IC.coin + '+' + t); coinsFrom(at); save(); },
+    adopt(k) { if (G.ANIMALS[k].level <= level() && pay(G.ANIMALS[k].price)) { S.animals.push(G.newAnimal(k)); if (G.HOMES[k]) S.field.items.push({ ...G.HOMES[k] }); play('level'); if (screen === 'farm') draw(); sheet('nameAnimal', k); comeOut(k); save(); } },
+    feed(k, el) { const a = S.animals.find(a => a.kind === k); if (pay(G.FEED_COST)) { a.fedAt = now(); play('pet'); const [x, y] = mid(el); sheet('animals'); rise(x, y, IC.heart); feedIt(k); save(); } },
+    pet(k, el) { const [x, y] = mid(el); sheet('animals'); petIt(S.animals.find(a => a.kind === k), x, y); },
+    gift(k, el) { const [x, y] = mid(el); collect(S.animals.find(a => a.kind === k), x, y); sheet('animals'); animalDoes(k, 'squish', 700); },
     saveAnimal(k) { const a = S.animals.find(a => a.kind === k); a.name = val('nm') || a.name; save(); sheet('animals'); },
     sound() { S.sound = !S.sound; S.name = val('nm'); S.farm = val('fm') || S.farm; play('tap'); save(); sheet('settings'); },
     saveNames() { S.name = val('nm') || S.name; S.farm = val('fm') || S.farm; save(); sheet(null); hud(); },
     start() { S.name = val('nm') || 'Farmer'; S.farm = val('fm') || 'Ribbon Farm'; flush(); sheet(null); hud(); play('level'); toast(`Hi ${S.name}! Tap a garden bed to plant`); },
     ctab(v) { closetTab = v; tryOn = null; play('tap'); drawCloset(); },
-    wear(id) { play('tap'); if (owns(closetTab, id)) { tryOn = null; S.look[closetTab] = id; save(); } else tryOn = { ...S.look, [closetTab]: id }; drawCloset(); },
+    wear(id) { play('tap'); const was = (tryOn || S.look)[closetTab]; if (owns(closetTab, id)) { tryOn = null; S.look[closetTab] = id; save(); } else tryOn = { ...S.look, [closetTab]: id }; drawCloset(was !== id); },
     dye(i) { play('tap'); const c = K[closetTab].color; S.look[c] = +i; if (tryOn) tryOn[c] = +i; save(); drawCloset(); },
-    buyWear() { const id = tryOn[closetTab]; if (K[closetTab].items[id][2] <= level() && pay(K[closetTab].items[id][1])) { S.owned.push(id); S.look = tryOn; tryOn = null; play('level'); drawCloset(); petals(innerWidth / 2, innerHeight * .35, 16); save(); } },
+    buyWear() { const id = tryOn[closetTab]; if (K[closetTab].items[id][2] <= level() && pay(K[closetTab].items[id][1])) { S.owned.push(id); S.look = tryOn; tryOn = null; play('level'); drawCloset(true); petals(innerWidth / 2, innerHeight * .35, 16); save(); } },
     ttab(i) { trayTab = +i; sel = -1; tray(); draw(); },
     add(id) {
       const p = place(), d = A.ITEMS[id]; if (p.store[id]) { if (!--p.store[id]) delete p.store[id]; } else if (!pay(d.price)) return;
-      const it = { id, x: 200 + (p.items.length * 37) % 90 - 45, y: screen === 'farm' ? 440 : screen === 'yard' ? 600 : d.layer === 'wall' ? 300 : 620 }; settle(it); p.items.push(it); sel = p.items.length - 1; play('plant'); tray(); draw(); save();
+      const it = { id, x: 200 + (p.items.length * 37) % 90 - 45, y: screen === 'farm' ? 440 : screen === 'yard' ? 600 : d.layer === 'wall' ? 300 : 620 }; settle(it); p.items.push(it); sel = p.items.length - 1; play('plant'); tray(); fresh = sel; draw(); fresh = -1; dust(it.x, it.y, A.ITEMS[id].w * .4, .2); save();
     },
     flip() { const it = place().items[sel]; it.f = it.f ? 0 : 1; draw(); save(); },
     stow() { const p = place(), it = p.items.splice(sel, 1)[0]; p.store[it.id] = (p.store[it.id] || 0) + 1; sel = -1; play('tap'); tray(); draw(); save(); },

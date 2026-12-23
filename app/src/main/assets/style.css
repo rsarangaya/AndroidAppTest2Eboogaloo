@@ -132,6 +132,66 @@ input { width: 100%; height: 50px; border: 2.5px solid var(--line); border-radiu
 .petal { position: absolute; width: 12px; height: 12px; border-radius: 80% 0 80% 20%; animation: burst .8s ease-out forwards; }
 #toast { position: absolute; left: 50%; top: calc(var(--sat) + 118px); transform: translate(-50%,-12px); background: var(--cocoa); color: #fff; border-radius: 22px; padding: 10px 18px; opacity: 0; transition: .25s; pointer-events: none; width: max-content; max-width: 86%; text-align: center; } #toast.on { opacity: 1; transform: translate(-50%,0); }
 
+/* her arms and legs */
+.can { display: none; } .water .can { display: inline; animation: tilt 1s ease-in-out both; }
+.girl.walk .bob { animation: bob .18s ease-in-out infinite; }
+.walk .leg.l, .walk .arm.r { animation: step .34s linear infinite; } .walk .leg.r, .walk .arm.l { animation: step .34s linear infinite reverse; }
+.plant .upper { animation: crouch .9s ease-in-out; } .plant .leg { animation: squat .9s ease-in-out; }
+.plant .arm.r { animation: sprinkle .9s ease-in-out; } .plant .arm.l { animation: balance .9s ease-in-out; }
+.water .arm.r { animation: pour 1s ease-in-out; }
+.harvest .arm.l { animation: hurray-l .8s ease-in-out; } .harvest .arm.r { animation: hurray-r .8s ease-in-out; } .girl.harvest .bob { animation: jump .8s ease-in-out; }
+@keyframes step { 0%,50%,100% { transform: rotate(0) } 25% { transform: rotate(17deg) } 75% { transform: rotate(-17deg) } }
+@keyframes crouch { 20%,80% { transform: translateY(12px) } } @keyframes squat { 20%,80% { transform: translateY(12px) scaleY(.76) } }
+@keyframes sprinkle { 20%,56% { transform: rotate(-48deg) } 38%,74% { transform: rotate(-80deg) } } @keyframes balance { 20%,80% { transform: rotate(24deg) } }
+@keyframes pour { 18%,84% { transform: rotate(-70deg) } } @keyframes tilt { 0%,100% { transform: rotate(0) } 18% { transform: rotate(70deg) } 34%,80% { transform: rotate(102deg) } }
+@keyframes hurray-l { 25%,75% { transform: rotate(104deg) } } @keyframes hurray-r { 25%,75% { transform: rotate(-104deg) } }
+@keyframes jump { 30% { transform: translateY(-13px) } 55% { transform: translateY(0) } 72% { transform: translateY(-5px) } }
+
+/* pieces that come and go */
+.seed { animation: seed .5s cubic-bezier(.4,.1,.8,.6) var(--d) both; } .drip { animation: drip .5s linear var(--d) both; }
+.puff { transform-box: fill-box; transform-origin: center; animation: puff .55s ease-out var(--d) both; }
+.food { animation: food 1.5s ease-in both; } .love { animation: love .8s ease-out var(--d) both; }
+@keyframes seed { 0% { opacity: 0; transform: translate(0,0) } 12% { opacity: 1 } 85% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) } }
+@keyframes drip { 0% { opacity: 0; transform: translate(0,0) } 12% { opacity: 1 } 50% { transform: translate(calc(var(--dx) * .6), calc(var(--dy) * .3 - 6px)) } 88% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) } }
+@keyframes puff { 0% { opacity: 0; transform: scale(.3) } 25% { opacity: .9 } 100% { opacity: 0; transform: scale(1.7) } }
+@keyframes food { 0% { opacity: 0; transform: translateY(-46px) } 22% { opacity: 1; transform: translateY(0) } 30% { transform: translateY(-6px) } 38%,85% { opacity: 1; transform: translateY(0) } 100% { opacity: 0 } }
+@keyframes love { 0% { opacity: 0; transform: translateY(8px) } 25% { opacity: 1 } 100% { opacity: 0; transform: translateY(-30px) } }
+.sprout .plants { transform-box: fill-box; transform-origin: 50% 100%; animation: sprout .45s cubic-bezier(.3,1.7,.5,1) var(--d) both; }
+.perk .plants { transform-box: fill-box; transform-origin: 50% 100%; animation: perk .5s ease-out var(--d); }
+@keyframes sprout { from { transform: scale(0) } } @keyframes perk { 45% { transform: scale(1.05,1.16) } 75% { transform: scale(.98,.95) } }
+.landed { animation: land .45s ease-in; }
+@keyframes land { 0% { opacity: .2; transform: translateY(-55px) } 55% { opacity: 1; transform: translateY(0) } 75% { transform: translateY(-7px) } }
+.fly { position: absolute; } .fly svg { width: 100%; height: 100%; }
+.snack { width: 34px; height: 22px; animation: food 1.4s ease-in both; }
+.spark { position: absolute; width: 16px; height: 16px; margin: -8px; background: #FFD36E; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: spark .7s ease-in-out both; }
+@keyframes spark { 0%,100% { opacity: 0; transform: scale(.2) } 50% { opacity: 1; transform: scale(1.2) rotate(60deg) } }
+.fall { position: absolute; top: -16px; width: 12px; height: 12px; border-radius: 80% 0 80% 20%; animation: fall 2s linear both; z-index: 1; }
+@keyframes fall { to { transform: translate(var(--x), 102vh) rotate(420deg) } }
+.card.party { animation: popin .42s cubic-bezier(.2,1.5,.4,1); } @keyframes popin { from { transform: scale(.7); opacity: 0 } }
+.twirl { animation: twirl .7s ease-in-out; }
+@keyframes twirl { 25% { transform: translateY(-6px) scaleX(.1) } 50% { transform: translateY(-9px) scaleX(-1) } 75% { transform: translateY(-6px) scaleX(.1) } }
+
+/* animals */
+.animal[data-pet=cat] .blink { animation-delay: 1.3s; } .animal[data-pet=cow] .blink { animation-delay: 2.6s; } .animal[data-pet=sheep] .blink { animation-delay: .7s; } .animal[data-pet=chicken] .blink { animation-delay: 3.4s; }
+.animal[data-pet=chicken] .live { animation: peck 7s ease-in-out infinite; }
+@keyframes peck { 0%,80%,92%,100% { transform: rotate(0) } 83%,89% { transform: rotate(20deg) } 86% { transform: rotate(8deg) } }
+.animal .live.squish, .pic.squish { animation: squish .65s ease-in-out; } .animal .live.munch, .pic.munch { animation: munch 1.4s ease-in-out; }
+.pic.squish, .pic.munch { transform-origin: 50% 90%; }
+@keyframes squish { 30% { transform: scale(1.2,.78) } 60% { transform: scale(.9,1.12) } 80% { transform: scale(1.04,.97) } }
+@keyframes munch { 24%,48%,72% { transform: rotate(11deg) scale(1.06,.92) } 36%,60%,84% { transform: rotate(0) } }
+
+/* quiet life in the background */
+.shed { opacity: 0; animation: shed 6.5s linear infinite; }
+@keyframes shed { 0% { opacity: 0; transform: translate(0,0) } 10% { opacity: 1 } 80% { opacity: 1 } 100% { opacity: 0; transform: translate(-22px,86px) rotate(260deg) } }
+.flit { animation: flit 17s ease-in-out infinite; } .wings { animation: flap .34s ease-in-out infinite; }
+@keyframes flit { 0%,100% { transform: translate(0,0) } 20% { transform: translate(38px,-26px) } 40% { transform: translate(74px,8px) } 60% { transform: translate(34px,24px) } 80% { transform: translate(-22px,-10px) } }
+@keyframes flap { 50% { transform: scaleX(.35) } }
+.firefly { animation: firefly 7s ease-in-out infinite; }
+@keyframes firefly { 0%,100% { opacity: .1; transform: translate(0,0) } 30% { opacity: 1; transform: translate(14px,-12px) } 55% { opacity: .2; transform: translate(-6px,-20px) } 80% { opacity: .9; transform: translate(-14px,-4px) } }
+.smoke { opacity: 0; animation: smoke 3.9s linear infinite; }
+@keyframes smoke { 0% { opacity: 0; transform: translate(0,0) scale(.5) } 15% { opacity: .9 } 100% { opacity: 0; transform: translate(20px,-56px) scale(1.7) } }
+.th * { animation: none !important; }
+
 @keyframes spin { to { transform: rotate(360deg) } } @keyframes fade { from { opacity: 0 } } @keyframes up { from { transform: translateY(60%) } }
 @keyframes hop { 50% { transform: translateY(-7px) } } @keyframes bob { 50% { transform: translateY(-2.500px) } }
 @keyframes blink { 0%,94%,100% { transform: scaleY(1) } 97% { transform: scaleY(.1) } }
@@ -139,5 +199,5 @@ input { width: 100%; height: 50px; border: 2.5px solid var(--line); border-radiu
 @keyframes twinkle { 0%,100% { transform: scale(.4); opacity: .3 } 50% { transform: scale(1); opacity: 1 } }
 @keyframes pop { from { transform: scale(.4) } } @keyframes drift { from { transform: translateX(-560px) } to { transform: translateX(560px) } }
 @keyframes rise { to { transform: translate(-50%,-68px); opacity: 0 } } @keyframes burst { to { transform: translate(var(--x),var(--y)) rotate(200deg); opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } .up, .petal { animation-duration: .8s !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01s !important; } .up, .petal { animation-duration: .8s !important; } }
 @media (max-width: 340px) { .grid { grid-template-columns: repeat(3, 1fr); } }
