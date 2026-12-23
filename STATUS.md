@@ -12,7 +12,7 @@ What works today. What comes next is in [PLAN.md](PLAN.md).
 | 5. Animation | Walking, planting, watering, harvesting, animals, flying coins and crops, background life |
 
 ## Next
-Nothing is in progress. Ideas are under "Later" in the plan.
+Milestone 6, a new starting character, is in progress. Later ideas are under "Later" in the plan.
 
 ## Pace, from the simulated player
 About 108 coins in the first 15 minutes, level 2 after 10 minutes, level 5 after a day, level 12 after about 9 days. Buying the whole shop takes about 14 days of late-game income. Orders are not simulated, so real play is somewhat faster.
@@ -23,6 +23,5 @@ About 108 coins in the first 15 minutes, level 2 after 10 minutes, level 5 after
 - **Not yet tested on a real phone**, so animation smoothness there is unknown
 
 ## Waiting on a decision
-- Reference photo for the character
 - Whether the scarecrow keeps its face
 - Hidden notes or a special date

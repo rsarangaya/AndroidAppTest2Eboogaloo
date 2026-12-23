@@ -101,8 +101,19 @@ If the numbers miss, adjust XP thresholds and shop prices first, crop prices las
 ### Quiet background life
 Falling petals near blossom trees, one or two butterflies by day, fireflies at night, chimney smoke, animals blinking, and the chicken pecking now and then. Keep it sparse.
 
+## Milestone 6: new starting character
+
+**Aim:** a more distinctive starting character in the same cute chibi style. Everything new is free and can be changed in the closet.
+
+- **Hair, "Curtain waves":** long, layered and wavy, parted near the middle. Two curtain bangs sweep down and outward from the part, framing the face past the glasses. The forehead shows as a soft upside-down V. Loose waves widen toward the ends, which finish in a few separate curls at waist height, with thin highlight strands. Listed first.
+- **Glasses:** round frames get larger and thinner. A dark plum frame color joins the end of the palette.
+- **Face:** soft, defined brows in a darker shade of the hair color, visible above the glasses, on every look. Dark hair gets near-black brown brows.
+- **Jewelry, a new closet tab:** none, nose ring, necklace, or both. The nose ring is a tiny hoop on the viewer's right of where the nose would be. The necklace is a fine chain with a tiny pendant that sits on the skin above any neckline. Colors: gold, silver, rose gold.
+- **Outfit, "Blush blazer":** an open, soft lapelled jacket with long sleeves over a black top, with a pleated skirt. The jacket takes the chosen color and the skirt a lighter tint of it. A dusty blush-beige joins the end of the clothes palette.
+- **New games start with:** curtain waves in black, skin tone 3, large round plum glasses, both pieces of gold jewelry, the blazer in dusty blush, Mary Janes and the pink bow. The sundress and overalls are still owned.
+- **Existing saves:** everyone receives the blazer. Only a character still wearing the exact old starting look changes to the new one.
+
 ## Later
-- Match the character to a reference photo
 - Reminder when crops are ready
 - Homes for the cat, cow and sheep
 - More outfits, furniture and seasonal decor
