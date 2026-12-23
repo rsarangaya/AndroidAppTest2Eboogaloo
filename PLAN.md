@@ -113,7 +113,123 @@ Falling petals near blossom trees, one or two butterflies by day, fireflies at n
 - **New games start with:** curtain waves in black, skin tone 3, large round plum glasses, both pieces of gold jewelry, the blazer in dusty blush, Mary Janes and the pink bow. The sundress and overalls are still owned.
 - **Existing saves:** everyone receives the blazer. Only a character still wearing the exact old starting look changes to the new one.
 
+## Next: a better loop
+
+**Problem:** plant, wait, sell, repeat. Every crop is the same choice, coins are the only goal, waiting is empty, and nothing surprises her.
+
+**New loop:** a neighbor wants something -> she picks what to grow -> she makes it in the café -> the neighbor grows closer and gives her something special -> meanwhile two flowers side by side may bloom in a new color.
+
+At any moment she should have one thing to do now, one thing ripening soon, and one thing she is curious about.
+
+### Milestone 7: the café
+
+**Navigation:** the Market tab becomes **Café**, a full screen like the farm and house: Farm, Café, House, Closet, Animals. Harvests fly to the Café icon. Orders go away; neighbors replace them.
+
+**The room:** pink and cream, striped awning, wood counter, a shelf that shows what she has made, a mixer and a small oven, a chalk menu board, and her basket on the counter. She stands behind the counter. Neighbors stand in front of it with a bubble showing what they want.
+- Tap the menu board, mixer or oven: recipes.
+- Tap the basket: sell crops, gifts and treats, as before.
+- Tap a neighbor: talk and give.
+
+**Recipes**
+
+| Recipe | Needs | How she gets it | Steps |
+| --- | --- | --- | --- |
+| Strawberry jam | 3 strawberries | from the start | stir, fill |
+| Tulip posy | 3 tulips, any color | level 2 | arrange, ribbon |
+| Carrot cake | 2 carrots, 1 egg | Waffles, 1 heart | stir, decorate |
+| Blueberry muffins | 3 blueberries, 1 egg | Waffles, 3 hearts | fill, decorate |
+| Strawberry shake | 3 strawberries, 1 milk | Waffles, 4 hearts | fill, stir |
+| Rose bouquet | 2 roses, 1 lavender, any rose color | Poppy, 3 hearts | arrange, ribbon |
+
+Treats sell for about 1.8 times their ingredients, rounded to friendly numbers, and give XP.
+
+**Making something** takes 10 to 20 seconds, on one full-height panel with big, juicy art:
+- **Stir:** drag round the bowl. The mix swirls and changes color as a ring fills.
+- **Fill:** hold to pour, let go near the dotted line. Close is good, exact is perfect.
+- **Decorate:** tap to place cream, berries, hearts and sprinkles wherever she likes, then Done. The finished treat keeps her design on the result panel.
+- **Arrange:** drag stems into the wrap or vase. They stay where she puts them, in the real colors she used.
+- **Ribbon:** pick a color and it ties itself.
+
+She can't fail. One to three stars add 0, 15 or 30 percent to the price. Only filling is about skill; the others give full marks for finishing. After making a recipe three times, **Make quickly** skips the steps for two stars. Leaving halfway gives the ingredients back.
+
+**Less waiting and watering**
+
+| Crop | Old | New |
+| --- | --- | --- |
+| Strawberry | 5 min | 3 min |
+| Tulip | 15 min | 10 min |
+| Carrot | 30 min | 20 min |
+| Blueberry | 1 h | 40 min |
+| Lavender | 2 h | 90 min |
+| Rose | 4 h | 3 h |
+
+Radish and pumpkin stay. Soil stays damp for 70 percent of the grow time instead of 40, so one watering nearly covers it and two always do. The cow moves to level 5 and 450 coins, so the shake is within reach.
+
+### Milestone 8: neighbors
+
+Two to start, drawn like the farm animals but standing upright, dressed, and a bit smaller than her.
+
+- **Poppy, a fox** with a flower behind her ear and a green apron. Runs a tiny flower cart. Quick, warm, a bit dramatic about flowers. Loves posies and bouquets.
+- **Waffles, a bear** in a cream sweater. A sleepy baker who forgets things. Gentle and funny. Loves anything sweet.
+
+**Visits:** each neighbor asks for one thing at a time: one or two treats, or two to four crops or gifts. Only ask for what she can make, grow or collect now. The first request in a new game is always Poppy asking for one strawberry jam, and it walks her through planting, making and giving. After a gift the neighbor thanks her and leaves, and comes back with a new wish after 8 minutes. "Something else?" swaps the wish, also after 8 minutes. Requests never expire.
+
+**Reward for each request:** coins worth 1.5 times the normal price, XP, and 10 friendship, or 15 for a favorite. A chat once a day adds 5.
+
+**Hearts** come at 10, 35, 75, 130, 200 and 290 friendship. Each one plays a short scene (three to five lines, tap to continue, portrait and expression) and gives something money can't buy:
+
+| Heart | Poppy | Waffles |
+| --- | --- | --- |
+| 1 | Daisy hair clips | Carrot cake recipe |
+| 2 | Flower cart decor | Honey pot decor |
+| 3 | Rose bouquet recipe | Blueberry muffins recipe |
+| 4 | Florist dress | Strawberry shake recipe |
+| 5 | Butterfly garden decor | Cozy bear sweater |
+| 6 | Fox ears and a framed picture of the two of them | Bear ears and a framed picture of the two of them |
+
+**Their stories, told through the scenes**
+- Poppy dreams of a real flower shop but fears her flowers aren't special enough. The player's new colors give her courage, and at heart 6 she paints her sign.
+- Waffles lost his grandmother's recipe book and remembers it one treat at a time with the player's help. At heart 6 he writes a new book and the first page is hers.
+
+Each neighbor also has at least 12 one-line greetings that react to things: time of day, a new flower color, her outfit or hat, an animal by name, a treat they loved. Never the same line twice in a row. Lines are short, warm and a little funny, never sugary filler.
+
+The Café icon shows a dot when a neighbor's wish can be granted or a heart scene is waiting.
+
+### Milestone 9: flower breeding
+
+Tulips and roses come in eight colors each. She can buy pink, yellow and sky seeds. The rest she has to discover.
+
+| New color | From |
+| --- | --- |
+| Peach | pink + yellow |
+| Lilac | pink + sky |
+| Mint | yellow + sky |
+| Berry | pink + lilac |
+| Rainbow | any two different colors out of peach, lilac, mint and berry |
+
+- Two flowers of the same kind in touching beds (left, right, above, below) make a pair. When one ripens next to a matching partner, there is a 40 percent chance it blooms in the new color; the third try always works. Rainbow is 20 percent, and the sixth try always works.
+- A special bloom shows straight away: that bed glows and shimmers in its new color. Harvesting it opens a "New color" panel with the big flower, its name and petals.
+- A discovered color joins the seed picker for good. It also gives a vase of that flower to place in the house.
+- New colors sell for more: first mixes 1.5 times, berry 2 times, rainbow 5 times, with seeds priced to match.
+- A pair whose color is already known sometimes gives one extra flower.
+- A small heart between two beds shows they are a pair, so she learns the rule by seeing it.
+
+**Flower album:** a pill on the farm opens it. Sixteen spots, eight per flower. Unknown colors are pale outlines with half a hint, such as "Pink + ?". Finishing the tulips gives a flower-crown arch decor, and finishing the roses gives a rose gown.
+
+**Seed picker:** pick the flower, then a color from a row of swatches. "Fill" uses the chosen color.
+
+### Across all three
+- First session: within 10 minutes she has planted, made jam with her own hands, met Poppy, earned the hair clips and seen a hint that flowers can mix.
+- Never stack panels. Level, heart and new-color panels queue up and wait for her finger and for open panels.
+- The simulated player also cooks and serves neighbors. Targets: level 12 between days 7 and 21, and the shop catalog lasts at least 10 days of late-game income. Tune shop prices and XP first.
+
 ## Later
+- Love letters or notes in the mailbox
+- Things to do while waiting: fishing, butterflies, shells, with an album
+- Big projects: greenhouse, flower shop, picnic spot
+- Neighbors who visit and use her decor, and a photo mode
+- Daily surprises: giant crops, a traveling shop
+- More neighbors and recipes
 - Reminder when crops are ready
 - Homes for the cat, cow and sheep
 - More outfits, furniture and seasonal decor
