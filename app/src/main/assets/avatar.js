@@ -3,22 +3,57 @@
   const { P, C, E, R, L, T, mix, heart, flower, bow } = Art;
   const SKIN = ['#FFE9DC', '#FBDCC6', '#F2C9A8', '#DDA77F', '#B97F5B', '#8A5A42'];
   const HAIR = ['#3B3238', '#6B4A3E', '#A9764F', '#E9C58B', '#F4A9BE', '#C3A9E2', '#D8D2D6'];
-  const DYE = ['#F9B4C6', '#F1DEC6', '#FFFAF4', '#D8C2F0', '#BFDDF0', '#C5E3C6', '#FFD0B0', '#F58CA6', '#6B5560'];
+  const DYE = ['#F9B4C6', '#F1DEC6', '#FFFAF4', '#D8C2F0', '#BFDDF0', '#C5E3C6', '#FFD0B0', '#F58CA6', '#6B5560', '#E5C1B8'];
+  const METAL = ['#E2AC45', '#BCC3D1', '#DE9683']; // gold, silver, rose gold
   const CLOSET = {
-    hair: { name: 'Hair', color: 'hairColor', colors: HAIR, items: { long: 'Long', bob: 'Bob', wavy: 'Wavy', twin: 'Pigtails', buns: 'Space buns', pony: 'Ponytail', braids: 'Braids' } },
-    glasses: { name: 'Glasses', color: 'glassesColor', colors: ['#5A4650', '#E98BA4', '#D9A85C', '#B79AD8', '#FFFFFF'], items: { none: 'None', round: 'Round', square: 'Square', cat: 'Cat-eye', heart: 'Hearts' } },
-    outfit: { name: 'Outfits', color: 'outfitColor', colors: DYE, items: { sundress: 'Sundress', overalls: 'Overalls', pajama: 'Heart pajamas', cardigan: 'Cardigan set', berry: 'Strawberry dress', sailor: 'Sailor dress', coquette: 'Ribbon dress', gown: 'Tulle gown' } },
+    hair: { name: 'Hair', color: 'hairColor', colors: HAIR, items: { curtain: 'Curtain waves', long: 'Long', bob: 'Bob', wavy: 'Wavy', twin: 'Pigtails', buns: 'Space buns', pony: 'Ponytail', braids: 'Braids' } },
+    glasses: { name: 'Glasses', color: 'glassesColor', colors: ['#5A4650', '#E98BA4', '#D9A85C', '#B79AD8', '#FFFFFF', '#6E3A5E'], items: { none: 'None', round: 'Round', square: 'Square', cat: 'Cat-eye', heart: 'Hearts' } },
+    jewelry: { name: 'Jewelry', color: 'jewelryColor', colors: METAL, items: { none: 'None', nose: 'Nose ring', necklace: 'Necklace', both: 'Both' } },
+    outfit: { name: 'Outfits', color: 'outfitColor', colors: DYE, items: { blazer: 'Blush blazer', sundress: 'Sundress', overalls: 'Overalls', pajama: 'Heart pajamas', cardigan: 'Cardigan set', berry: 'Strawberry dress', sailor: 'Sailor dress', coquette: 'Ribbon dress', gown: 'Tulle gown' } },
     shoes: { name: 'Shoes', color: 'shoesColor', colors: DYE, items: { mary: 'Mary Janes', boots: 'Rain boots', bunny: 'Bunny slippers', ballet: 'Ballet flats' } },
     hat: { name: 'Hats & bows', color: 'hatColor', colors: DYE, items: { none: 'None', bow: 'Big bow', straw: 'Straw hat', beret: 'Beret', crown: 'Flower crown', ears: 'Bunny ears', tiara: 'Tiara' } },
     skin: { name: 'Skin', color: 'skin', colors: SKIN, items: {} },
   };
-  // each item becomes [name, price, level]; hair and glasses are always free
+  // each item becomes [name, price, level]; hair, glasses and jewelry are always free
   for (const [tab, c] of Object.entries(CLOSET)) for (const id in c.items) { const s = (Game.SHOP[tab] || {})[id]; c.items[id] = [c.items[id], s ? s.price : 0, s ? s.level : 1]; }
 
   const dome = 'M-45,-138 C-52,-196 52,-196 45,-138';
+  /* ---------- curtain waves ---------- */
+  // Everything is drawn once for the right side and mirrored, so the part sits in the middle.
+  const both = s => s + T('scale(-1,1)', s);
+  // long layers behind her: waves that widen on the way down and end in separate curls at the waist
+  function curtainBack(h, d) {
+    const base = mix(h, d, .7), hi = mix(h, '#FFFFFF', .2), rim = mix(base, '#FFFFFF', .12);
+    // a curl: its outer edge, which also gets a soft rim, then the way back up the inside
+    const lock = (outer, inner) => P(outer + inner, base) + L(outer, rim, 1);
+    return both(P('M-1,-181.5 C28,-182 49,-166 48,-138 C47,-124 45,-118 51,-106 C57,-95 51,-88 57,-79 C61,-73 61,-67 57,-64 C52,-58 45,-60 40,-64 C34,-58 24,-59 18,-66 C12,-63 5,-64 -1,-67Z', base) +
+      lock('M45,-103 C53,-94 50,-86 58,-78 C66,-70 66.500,-60 59,-55.500 C54,-52.500 47.500,-54 45,-60', ' C50,-59 54,-61 54,-66 C53,-72 42,-74 39,-85Z') +
+      lock('M37,-92 C48,-82 40,-74 46,-65 C51,-57 49,-50 42,-47.500 C36,-45.500 30.500,-48 28,-54', ' C33,-52.500 39,-54 39.500,-59 C39,-66 27,-72 27,-83Z') +
+      lock('M27,-87 C37,-77 27,-71 32,-64 C36,-57 33,-51.500 26.500,-50.500 C21.500,-50 17,-52.500 15.500,-57.500', ' C20,-55.500 25,-56.500 25.500,-61 C25,-67 15,-72 16,-83Z') +
+      L('M46.500,-112 C54,-99 48,-91 55,-81 C61,-73 64,-65 59.500,-60.500 C56,-57.500 52,-58 51,-60.500 M37.500,-86 C45,-77 37,-71 42.500,-63.500 C46,-58 44.500,-53 40,-52 C37,-51.500 35,-52.500 34.500,-54 M24,-81 C31,-73 24,-69 28.500,-62.500 C31,-58 29,-55 25,-55', hi, 1.2, 'opacity=".85"'));
+  }
+  // the crown, the soft upside-down V of forehead, and the two curtain bangs
+  function curtainFront(h) {
+    const hi = mix(h, '#FFFFFF', .22), rim = mix(h, '#FFFFFF', .14), line = mix(h, '#2A2026', .38);
+    return both(
+      // side lengths that fall past the ear and onto the shoulder
+      P('M30,-164 C45,-156 49,-142 46,-128 C44,-118 52.500,-111 52,-100 C51.500,-93 48,-90 49.500,-85 C50,-82 47,-80.500 44.500,-82.500 C39,-87 39,-94 42,-101 C45,-109 36,-114 39.500,-126Z', h) +
+      L('M46,-128 C44,-118 52.500,-111 52,-100 C51.500,-93 48,-90 49.500,-85', rim, 1) + L('M44,-115 C48,-108 49,-103 48,-97 C47,-92 44,-90 45.500,-86', hi, 1, 'opacity=".7"') +
+      // the crown, down to the hairline
+      P('M-1,-180.5 C27,-181.5 47,-165 46.500,-139 C46,-128 42,-122 40,-118 L39,-128 C37.500,-142 30,-149 21,-153 C12,-157 3,-158 0,-167 L-1,-167Z', h) +
+      // the bang: an S from the part, out past the glasses, in at the cheek and a flick at the end
+      P('M0,-177 C22,-176 39,-164 42.500,-145 C45,-130 39.500,-122 43,-115 C45.500,-110 49,-110 51.500,-112 C54,-113.500 54.500,-110.500 52.500,-108 C49,-102 45,-101 40,-103.500 C32,-110 38,-121 36.500,-131 C35.500,-142 30,-148 21,-152 C12,-156 3,-157 0,-167Z', mix(h, '#FFFFFF', .055)) +
+      L('M2,-177 C23,-175 39,-163 42.500,-145 C45,-130 39.500,-122 43,-115 C45.500,-110 49,-110 51.500,-112', rim, 1.2) +
+      L('M2,-169.500 C8,-160 23,-159 31.500,-150.500 C40,-142 40.500,-134 39,-124 C37.500,-115 38,-108 43.500,-105.500', line, 1, 'opacity=".55"') +
+      L('M4,-173 C18,-169 34,-160 38,-145 C41,-132 36,-121 40,-112 C42.500,-107.500 46.500,-106.500 50,-108.500', hi, 1.1, 'opacity=".85"')) +
+      // shine, fuller on one side
+      L('M-35,-164 C-27,-174 -16,-177 -6,-176', hi, 2.4, 'opacity=".8"') + L('M9,-175.500 C16,-175 22,-173 27,-170', hi, 1.6, 'opacity=".65"') +
+      L('M0,-180 C-1,-176 -.500,-171 0,-167', line, 1.3, 'opacity=".7"');
+  }
   function hairBack(s, h, d) {
     const cap = P(dome + ' C50,-122 47,-108 40,-104 C20,-98 -20,-98 -40,-104 C-47,-108 -50,-122 -45,-138Z', d);
     switch (s) {
+      case 'curtain': return curtainBack(h, d);
       case 'long': return P(dome + ' C52,-108 56,-86 49,-68 C45,-56 34,-52 24,-56 H-24 C-34,-52 -45,-56 -49,-68 C-56,-86 -52,-108 -45,-138Z', d) + L('M-46,-112 C-48,-92 -47,-78 -42,-66 M46,-112 C48,-92 47,-78 42,-66', mix(h, '#FFFFFF', .14), 2);
       case 'wavy': return P(dome + ' C60,-128 48,-116 56,-104 C62,-92 50,-84 54,-70 C52,-54 34,-56 28,-62 H-28 C-34,-56 -52,-54 -54,-70 C-50,-84 -62,-92 -56,-104 C-48,-116 -60,-128 -45,-138Z', d);
       case 'twin': return cap + [-1, 1].map(k => T(`scale(${k},1)`, P('M40,-150 C66,-158 74,-128 66,-104 C62,-90 54,-84 52,-80 C52,-96 46,-104 44,-118 C40,-130 38,-140 40,-150Z', h) + L('M52,-142 C60,-128 60,-112 55,-98', mix(h, '#FFFFFF', .2), 2))).join('');
@@ -28,6 +63,7 @@
     }
   }
   function hairFront(s, h, c2) {
+    if (s === 'curtain') return curtainFront(h);
     const hi = mix(h, '#FFFFFF', .22);
     let o = P('M-45,-128 C-53,-198 53,-198 45,-128 C43,-140 38,-150 31,-157 C22,-151 12,-149 3,-150 C5,-153 7,-156 8,-160 C-4,-150 -22,-148 -34,-152 C-40,-146 -44,-138 -45,-128Z', h) + L('M-27,-170 C-18,-178 -4,-180 6,-179', hi, 3.4, 'opacity=".8"');
     o += P('M-45,-140 C-47,-122 -45,-112 -40,-104 C-37,-114 -38,-128 -36,-144Z M45,-140 C47,-122 45,-112 40,-104 C37,-114 38,-128 36,-144Z', h);
@@ -48,6 +84,21 @@
 
   // each outfit is drawn in layers: under the sleeves, the sleeves, over the sleeves, and anything on the legs
   const OUTFIT = {
+    blazer: (c, d, l) => {
+      const skirtC = mix(c, '#FFFFFF', .45), fold = mix(c, '#8A5F66', .14), top = '#453940';
+      const edge = `stroke="${d}" stroke-width="1.2" stroke-linejoin="round"`;
+      return {
+        // a black top tucked into a pleated skirt
+        under: P('M-15,-80 H15 L31,-48 L25.800,-45.500 L20.700,-49 L15.500,-45 L10.300,-48.500 L5.200,-44.500 L0,-48 L-5.200,-44.500 L-10.300,-48.500 L-15.500,-45 L-20.700,-49 L-25.800,-45.500 L-31,-48Z', skirtC, edge) +
+          L('M-10,-78 L-20.700,-49 M-5,-78 L-10.300,-48.500 M0,-78 V-48 M5,-78 L10.300,-48.500 M10,-78 L20.700,-49', fold, 1.3) +
+          P('M-17,-102 Q-10,-104 -8,-102 Q0,-92 8,-102 Q10,-104 17,-102 L16,-76 H-16Z', top) + R(-15, -80, 30, 4, 1.5, '#332A30'),
+        sleeve: k => L(`M${k * 18},-95 L${k * 26.5},-72`, d, 13.4) + L(`M${k * 18},-95 L${k * 26.5},-72`, c, 11) + L(`M${k * 21.600},-72.500 L${k * 30.600},-75.800`, d, 1.3),
+        // the open jacket: two fronts that hang past the waist, with soft lapels
+        over: both(P('M9,-103 Q17,-103 20,-99 C18,-90 16,-84 17.500,-78 L21,-65 Q15,-62 7,-64 L6.500,-80Z', c, edge) +
+          P('M9,-103 L15.500,-97 L12.500,-94.500 L15,-92 L6.500,-80 C6,-88 7,-96 9,-103Z', l, edge) +
+          L('M10.500,-72 H17', d, 1.3) + C(9.500, -77, 1.5, '#D9A85C')),
+      };
+    },
     sundress: (c, d, l) => ({ over: scallop(-31, 31, -42, 11, '#FFFFFF') + skirt(33, -45, c, d) + bodice(c, d) + L('M-14,-101 V-107 M14,-101 V-107', c, 4) + L('M-15,-80 H15', '#FFFFFF', 3) + bow(0, -80, .55, '#FFFFFF', d) + [[-14, -62], [2, -56], [17, -62], [-22, -50], [22, -50]].map(p => flower(p[0], p[1], 2.6, '#FFFFFF')).join('') }),
     overalls: (c, d, l) => ({ sleeve: sleeves('#FFFAF4', '#EBD9C8'), over: bodice('#FFFAF4', '#EBD9C8') + seat(18.74, c, d, 1.4) + R(-12, -92, 24, 20, 5, c, `stroke="${d}" stroke-width="1.2"`) + L('M-10,-90 L-13,-102 M10,-90 L13,-102', c, 4.4) + heart(0, -83, 5, l),
       leg: k => trouser(k, 18.74, 20, -22, c, d, 1.4) + L(`M${k * 18},-27 H${k * 5}`, l, 3.4) }),
@@ -80,11 +131,17 @@
     tiara: (c, d) => P('M-26,-176 L-24,-190 L-13,-182 L0,-202 L13,-182 L24,-190 L26,-176 Q0,-184 -26,-176Z', '#FBE2A4', 'stroke="#E4BC68" stroke-width="1.4" stroke-linejoin="round"') + heart(0, -188, 4.6, c) + C(-24, -191, 2.6, c) + C(24, -191, 2.6, c),
   };
   const GLASSES = {
-    round: c => C(-17, -131, 12.5, '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="2.4"`) + C(17, -131, 12.5, '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="2.4"`),
+    round: c => [-17.6, 17.6].map(x => C(x, -130.2, 14.8, '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="1.7"`)).join(''),
     square: c => R(-30, -142, 25, 21, 7, '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="2.4"`) + R(5, -142, 25, 21, 7, '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="2.4"`),
     cat: c => [-1, 1].map(k => T(`scale(${k},1)`, P('M4,-138 C12,-143 24,-143 34,-147 C34,-134 28,-120 17,-120 C8,-120 4,-128 4,-138Z', '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"`))).join(''),
     heart: c => heart(-17, -131, 14, '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="2.4"`) + heart(17, -131, 14, '#FFFFFF', `fill-opacity=".06" stroke="${c}" stroke-width="2.4"`),
   };
+
+  // a tiny hoop on the viewer's right of a nose that is only hinted at
+  const noseRing = (m, sk) => L('M-1.8,-120.8 Q.2,-119 2.4,-120.4', mix(sk, '#A8645A', .42), 1.3) +
+    `<circle cx="3.2" cy="-119.2" r="1.55" fill="none" stroke="${mix(m, '#7A4A3A', .22)}" stroke-width=".95"/>` + C(4.3, -120.1, .45, '#FFFFFF');
+  // a fine chain that sits on the skin, above where every neckline begins
+  const necklace = m => L('M-7.5,-106 Q0,-96.4 7.5,-106', mix(m, '#7A4A3A', .18), .9) + C(0, -100.4, 1.7, m, `stroke="${mix(m, '#7A4A3A', .35)}" stroke-width=".6"`) + C(-.5, -101, .55, '#FFFFFF');
 
   // Arms and legs are groups that turn about the shoulder or hip. The pairs of translates put the
   // animated group's own origin on the joint, so CSS only has to rotate it.
@@ -100,17 +157,22 @@
     const at = (l, i) => l[i] || l[0], sk = at(SKIN, k.skin), skD = mix(sk, '#D98C7C', .28);
     const h = at(HAIR, k.hairColor), hd = mix(h, '#2A2026', .22);
     const oc = at(DYE, k.outfitColor), od = mix(oc, '#8A5F66', .24), ol = mix(oc, '#FFFFFF', .55);
+    const brow = mix(h, '#24130F', .5), jc = at(METAL, k.jewelryColor);
+    const nose = k.jewelry === 'nose' || k.jewelry === 'both', chain = k.jewelry === 'necklace' || k.jewelry === 'both';
     const sc = at(DYE, k.shoesColor), hc = at(DYE, k.hatColor), hcd = mix(hc, '#8A5F66', .24);
     const outfit = (OUTFIT[k.outfit] || OUTFIT.sundress)(oc, od, ol), shoes = SHOES[k.shoes] || SHOES.mary;
     const up = s => `<g class="upper">${s}</g>`;
+    // curtain waves fall where raised hands go, so those hands and the can are drawn again in front of the hair
+    const front = k.hair === 'curtain', hand = (j, extra = '') => arm(j, C(j * 28, -65, 5, sk) + extra);
     return Art.shadow(34, 6) + up((HATB[k.hat] ? HATB[k.hat](hc) : '') + hairBack(k.hair, h, hd)) +
       [-1, 1].map(j => joint('leg ' + side(j), j * 10, -50, L(`M${j * 10},-52 V-8`, sk, 11) + shoes(sc, mix(sc, '#8A5F66', .24), j * 10) + (outfit.leg ? outfit.leg(j) : ''))).join('') +
-      up(R(-7, -110, 14, 14, 5, skD) + P('M-17,-102 Q0,-108 17,-102 L16,-76 H-16Z', sk) + arms(j => L(`M${j * 18},-96 L${j * 27},-68`, sk, 9)) + (outfit.under || '') + (outfit.sleeve ? arms(outfit.sleeve) : '') + (outfit.over || '') +
-        arm(-1, C(-28, -65, 5, sk)) + arm(1, C(28, -65, 5, sk) + WATER_CAN) +
+      up(R(-7, -110, 14, 14, 5, skD) + P('M-17,-102 Q0,-108 17,-102 L16,-76 H-16Z', sk) + arms(j => L(`M${j * 18},-96 L${j * 27},-68`, sk, 9)) + (outfit.under || '') + (outfit.sleeve ? arms(outfit.sleeve) : '') + (outfit.over || '') + (chain ? necklace(jc) : '') +
+        hand(-1) + hand(1, front ? '' : WATER_CAN) +
         E(-41, -130, 5, 7, sk) + E(41, -130, 5, 7, sk) + P('M-41,-140 C-41,-176 41,-176 41,-140 C41,-116 24,-103 0,-103 C-24,-103 -41,-116 -41,-140Z', sk) +
         E(-26, -118, 7, 4.4, '#F79DB0', 'opacity=".6"') + E(26, -118, 7, 4.4, '#F79DB0', 'opacity=".6"') +
         `<g class="blink">${[-17, 17].map(x => E(x, -130, 5.2, 7, '#4A3540') + E(x, -127, 3.4, 3, '#8A5F66') + C(x + 1.8, -133, 2.1, '#FFFFFF') + C(x - 1.8, -127.5, 1, '#FFFFFF') + L(`M${x < 0 ? x - 6 : x + 6},-134 q${x < 0 ? -2 : 2},-1 ${x < 0 ? -3 : 3},-4`, '#4A3540', 1.8)).join('')}</g>` +
-        L('M-4,-115 Q0,-111 4,-115', '#C56A7C', 2) + hairFront(k.hair, h, hc) + (GLASSES[k.glasses] ? GLASSES[k.glasses](at(CLOSET.glasses.colors, k.glassesColor)) + L('M-5,-132 Q0,-135 5,-132', at(CLOSET.glasses.colors, k.glassesColor), 2.2) : '') + (HATS[k.hat] ? HATS[k.hat](hc, hcd) : ''));
+        L('M-4,-115 Q0,-111 4,-115', '#C56A7C', 2) + (nose ? noseRing(jc, sk) : '') + hairFront(k.hair, h, hc) +
+        L('M-25.5,-146.8 Q-18,-151.2 -9,-147.6 M9,-147.6 Q18,-151.2 25.5,-146.8', brow, 2.2) + (GLASSES[k.glasses] ? GLASSES[k.glasses](at(CLOSET.glasses.colors, k.glassesColor)) + L('M-5,-132 Q0,-135 5,-132', at(CLOSET.glasses.colors, k.glassesColor), 2.2) : '') + (front ? hand(-1) + hand(1, WATER_CAN) : '') + (HATS[k.hat] ? HATS[k.hat](hc, hcd) : ''));
   }
   window.Avatar = { draw, CLOSET, DYE };
 })();

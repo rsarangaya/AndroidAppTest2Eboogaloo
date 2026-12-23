@@ -43,7 +43,7 @@
   };
   const WALL_PRICES = { stripes: [0, 1], cream: [70, 2], gingham: [220, 3], hearts: [260, 4], daisies: [1500, 10], lilac: [1500, 11] };
   const FLOOR_PRICES = { oak: [0, 1], white: [280, 4], check: [650, 8], carpet: [2000, 11] };
-  const OUTFIT_PRICES = { sundress: [0, 1], overalls: [0, 1], pajama: [220, 3], cardigan: [300, 4], berry: [750, 6], sailor: [750, 8], coquette: [2400, 10], gown: [2500, 12] };
+  const OUTFIT_PRICES = { blazer: [0, 1], sundress: [0, 1], overalls: [0, 1], pajama: [220, 3], cardigan: [300, 4], berry: [750, 6], sailor: [750, 8], coquette: [2400, 10], gown: [2500, 12] };
   const SHOE_PRICES = { mary: [0, 1], boots: [65, 1], bunny: [220, 4], ballet: [250, 5] };
   const HAT_PRICES = { none: [0, 1], bow: [0, 1], straw: [75, 1], beret: [120, 3], crown: [260, 5], ears: [600, 6], tiara: [2200, 9] };
 
@@ -176,12 +176,16 @@
   }
   function swapOrder(s, i, now) { if (s.orders[i] && s.orders[i].want) s.orders[i] = { at: now + ORDER_WAIT }; }
 
+  // the starting look of saves before version 5, and the one new games start with
+  const OLD_LOOK = { skin: 1, hair: 'long', hairColor: 0, glasses: 'round', glassesColor: 0, outfit: 'sundress', outfitColor: 0, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 };
+  const NEW_LOOK = { skin: 2, hair: 'curtain', hairColor: 0, glasses: 'round', glassesColor: 5, jewelry: 'both', jewelryColor: 0, outfit: 'blazer', outfitColor: 9, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 };
+
   function newGame() {
     return {
-      v: 4, name: '', farm: '', coins: 150, xp: 0, seen: 1, sound: true, lastSeed: 'radish',
+      v: 5, name: '', farm: '', coins: 150, xp: 0, seen: 1, sound: true, lastSeed: 'radish',
       open: START_PLOTS, plots: Array(MAX_PLOTS).fill(null), basket: {}, orders: [], animals: [newAnimal('bunny')],
-      look: { skin: 1, hair: 'long', hairColor: 0, glasses: 'round', glassesColor: 0, outfit: 'sundress', outfitColor: 0, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 },
-      owned: ['sundress', 'overalls', 'mary', 'bow'],
+      look: { ...NEW_LOOK },
+      owned: ['sundress', 'overalls', 'blazer', 'mary', 'bow'],
       room: { wall: 'stripes', floor: 'oak', walls: ['stripes'], floors: ['oak'], store: {}, items: [
         { id: 'window', x: 285, y: 330 }, { id: 'rugRound', x: 215, y: 660 }, { id: 'bed', x: 105, y: 570 }, { id: 'plant', x: 340, y: 515 } ] },
       field: { barn: 0, store: {}, items: [
@@ -222,9 +226,16 @@
       out.seen = levelOf(out.xp);
       if (!CROPS[out.lastSeed] || CROPS[out.lastSeed].level > out.seen) out.lastSeed = 'radish';
     }
+    // v5 has a new starting character: everyone gets the blazer, and only a look nobody has changed is replaced
+    if (s.v < 5) {
+      const look = { ...OLD_LOOK, ...s.look };
+      const untouched = Object.keys(OLD_LOOK).every(k => look[k] === OLD_LOOK[k]);
+      out.look = untouched ? { ...NEW_LOOK } : { ...look, jewelry: 'none', jewelryColor: 0 };
+      if (!out.owned.includes('blazer')) out.owned = [...out.owned, 'blazer'];
+    }
     const known = id => CROPS[id] || GIFTS[id];
     out.orders = (Array.isArray(out.orders) ? out.orders : []).slice(0, ORDERS).map(o => o && (o.want ? Object.keys(o.want).every(known) && o : o.at && o) || null);
-    out.v = 4;
+    out.v = 5;
     return out;
   }
 

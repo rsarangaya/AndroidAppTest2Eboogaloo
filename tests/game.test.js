@@ -60,7 +60,8 @@ test('a version 3 save keeps everything and gets no pile of level panels', () =>
     room: { wall: 'daisies', floor: 'check', walls: ['stripes', 'daisies'], floors: ['oak', 'check'], store: { bear: 2 }, items: [{ id: 'bed', x: 1, y: 2 }] },
     field: { barn: 2, store: { tractor: 1 }, items: [{ id: 'hay', x: 3, y: 400 }] }, yard: { paint: 1, store: {}, items: [{ id: 'fountain', x: 9, y: 500 }] } };
   const s = G.loadGame(JSON.stringify(old));
-  for (const k of ['coins', 'open', 'basket', 'animals', 'owned', 'room', 'field', 'yard']) assert.deepEqual(s[k], old[k], k);
+  for (const k of ['coins', 'open', 'basket', 'animals', 'room', 'field', 'yard']) assert.deepEqual(s[k], old[k], k);
+  assert.deepEqual(s.owned, [...old.owned, 'blazer']);
   assert.equal(s.look.outfit, 'gown'); assert.equal(s.look.hat, 'tiara');
   assert.deepEqual(s.plots.slice(0, 3), [old.plots[0], null, old.plots[2]]);
   // she was level 6 of the old ladder, a little way in
@@ -68,6 +69,40 @@ test('a version 3 save keeps everything and gets no pile of level panels', () =>
   assert.equal(s.lastSeed, 'radish', 'roses moved to level 7');
   assert.deepEqual(G.loadGame(JSON.stringify(s)), s);
 });
+const OLD_LOOK = { skin: 1, hair: 'long', hairColor: 0, glasses: 'round', glassesColor: 0, outfit: 'sundress', outfitColor: 0, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 };
+const NEW_LOOK = { skin: 2, hair: 'curtain', hairColor: 0, glasses: 'round', glassesColor: 5, jewelry: 'both', jewelryColor: 0, outfit: 'blazer', outfitColor: 9, shoes: 'mary', shoesColor: 0, hat: 'bow', hatColor: 0 };
+const oldSave = look => JSON.stringify({ v: 4, coins: 77, xp: 30, look, owned: ['sundress', 'overalls', 'mary', 'bow', 'boots'], basket: { tulip: { n: 2, v: 44 } }, room: { wall: 'daisies', floor: 'oak', walls: ['stripes', 'daisies'], floors: ['oak'], store: { bear: 1 }, items: [{ id: 'bed', x: 1, y: 2 }] } });
+test('a new game starts with the new character, who still owns the old clothes', () => {
+  const s = G.newGame();
+  assert.equal(s.v, 5); assert.deepEqual(s.look, NEW_LOOK);
+  assert.deepEqual([...s.owned].sort(), ['blazer', 'bow', 'mary', 'overalls', 'sundress']);
+});
+test('the untouched old starting look becomes the new one', () => {
+  assert.deepEqual(G.loadGame(oldSave(OLD_LOOK)).look, NEW_LOOK);
+  for (const v of [1, 2, 3, 4]) assert.deepEqual(G.loadGame(`{"v":${v}}`).look, NEW_LOOK, `v${v}`);
+});
+test('a look changed in any way is left as it was, with no jewelry added', () => {
+  const changes = { skin: 2, hair: 'bob', hairColor: 1, glasses: 'none', glassesColor: 1, outfit: 'overalls', outfitColor: 2, shoes: 'boots', shoesColor: 3, hat: 'none', hatColor: 4 };
+  assert.deepEqual(Object.keys(changes), Object.keys(OLD_LOOK));
+  for (const [k, v] of Object.entries(changes)) {
+    const look = { ...OLD_LOOK, [k]: v };
+    assert.deepEqual(G.loadGame(oldSave(look)).look, { ...look, jewelry: 'none', jewelryColor: 0 }, k);
+  }
+});
+test('everyone gets the blazer once, and nothing else changes', () => {
+  for (const look of [OLD_LOOK, { ...OLD_LOOK, hair: 'bob' }]) {
+    const before = JSON.parse(oldSave(look)), s = G.loadGame(oldSave(look));
+    assert.deepEqual(s.owned, [...before.owned, 'blazer']);
+    for (const k of ['coins', 'xp', 'basket', 'room']) assert.deepEqual(s[k], before[k], k);
+    const again = G.loadGame(JSON.stringify(s)); assert.deepEqual(again, s);
+    assert.equal(again.owned.filter(id => id === 'blazer').length, 1);
+  }
+});
+test('going back to the old look after the update sticks', () => {
+  const s = G.newGame(); s.look = { ...OLD_LOOK, jewelry: 'none', jewelryColor: 0 };
+  assert.deepEqual(G.loadGame(JSON.stringify(s)).look, s.look);
+});
+
 test('converted experience keeps the old level', () => {
   const old = [0, 12, 40, 90, 170, 280, 430, 620, 860, 1150];
   old.forEach((xp, i) => {

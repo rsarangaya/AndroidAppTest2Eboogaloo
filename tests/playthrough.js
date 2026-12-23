@@ -70,6 +70,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await p.fill('#nm', 'Test'); await p.fill('#fm', 'Rose Farm'); await act('start');
   let s = await st();
   assert.equal(s.coins, 150); assert.equal(s.seen, 1); assert.equal(s.orders.filter(o => o.want).length, 3);
+  const newLook = Game.newGame().look; assert.deepEqual(s.look, newLook); assert.equal(s.look.hair, 'curtain');
   await run(3000); await shot('02-farm-start');
 
   // walking to a bed
@@ -186,6 +187,18 @@ fs.mkdirSync(OUT, { recursive: true });
   await act('ctab', 'shoes'); await p.locator('[data-act="wear"][data-v="boots"]').click(); await run(1500);
   s = await st(); s.coins = 200; await put(s); await act('go', 'closet'); await act('ctab', 'shoes'); await act('wear', 'boots');
   await act('buyWear'); s = await st(); assert(s.owned.includes('boots')); assert.equal(s.look.shoes, 'boots'); assert.equal(s.coins, 135);
+
+  // jewelry: all free, and the tiles and colors work
+  await act('ctab', 'jewelry');
+  assert.equal(await count('.strip .tile'), 4); assert.equal(await count('.strip .tile.locked, .strip .price, .strip small'), 0); assert.equal(await count('.dyes button'), 3);
+  const coins = (await st()).coins; await shot('22b-jewelry');
+  for (const id of ['none', 'nose', 'necklace', 'both']) {
+    await act('wear', id); s = await st(); assert.equal(s.look.jewelry, id); assert.equal(await count('.buybar'), 0);
+  }
+  await act('dye', 2); s = await st(); assert.equal(s.look.jewelryColor, 2); assert.equal(s.coins, coins);
+  await act('ctab', 'hair'); assert.equal(await count('.strip .tile.locked, .strip small'), 0); await shot('22c-hair');
+  await act('ctab', 'glasses'); await shot('22d-glasses');
+  await act('ctab', 'outfit'); await act('wear', 'sundress'); await act('wear', 'blazer'); s = await st(); assert.equal(s.look.outfit, 'blazer'); assert.equal(s.coins, coins); await run(1500); await shot('22e-blazer');
   await act('go', 'farm');
 
   /* ---------- a grown farm ---------- */
@@ -233,6 +246,7 @@ fs.mkdirSync(OUT, { recursive: true });
   /* ---------- an old save, night time, a short screen and reduced motion ---------- */
   await put({ v: 3, name: 'Test', farm: 'Old Farm', coins: 40, xp: 900, lastSeed: 'pumpkin', animals: [{ kind: 'bunny', name: 'Mochi', hearts: 0, petAt: 0, fedAt: 0 }] });
   await run(3000); assert.equal(await sheetTitle(), null, 'no flood of panels'); s = await st(); assert.equal(s.coins, 40); assert.equal(s.seen, 9);
+  assert.deepEqual(s.look, newLook, 'nobody had changed this look'); assert(s.owned.includes('blazer'));
 
   // a level reached while a sheet is open waits for it to close
   s.xp = Game.LEVELS[9] - 1; s.basket = { radish: { n: 1, v: 2 } }; s.orders = [{ want: { radish: 1 }, pay: 5, xp: 2 }]; await put(s);

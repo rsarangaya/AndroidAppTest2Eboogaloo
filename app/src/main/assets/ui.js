@@ -323,7 +323,7 @@
   /* ---------- closet ---------- */
   const K = Avatar.CLOSET;
   const owns = (tab, id) => !K[tab].items[id][1] || S.owned.includes(id);
-  const PIC_BOX = { hair: '-72 -206 144 158', glasses: '-46 -182 92 100', hat: '-66 -232 132 144', shoes: '-32 -48 64 60', outfit: '-54 -112 108 120' };
+  const PIC_BOX = { hair: '-72 -206 144 158', glasses: '-46 -182 92 100', jewelry: '-27 -143 54 52', hat: '-66 -232 132 144', shoes: '-32 -48 64 60', outfit: '-54 -112 108 120' };
   const wearPic = (tab, id, look) => `<svg class="th" viewBox="${PIC_BOX[tab]}">${Avatar.draw({ ...look, hat: tab === 'hat' ? id : 'none', [tab]: id })}</svg>`;
   function drawCloset(twirl) {
     const look = tryOn || S.look, t = K[closetTab], old = document.querySelector('.panel .strip'), sx = old && old.dataset.t === closetTab ? old.scrollLeft : 0, tx = (document.querySelector('.panel .tabs') || {}).scrollLeft || 0;
